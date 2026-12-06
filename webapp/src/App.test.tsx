@@ -12,6 +12,8 @@ vi.mock("./api", async (importOriginal) => {
     getAccount: vi.fn(),
     getAccountBalance: vi.fn(),
     createAccount: vi.fn(),
+    updateAccount: vi.fn(),
+    deleteAccount: vi.fn(),
     listMovements: vi.fn(),
     createMovement: vi.fn(),
     listMovementMonths: vi.fn(),
@@ -70,6 +72,8 @@ beforeEach(() => {
     }),
   );
   vi.mocked(api.createAccount).mockResolvedValue(accounts[0]);
+  vi.mocked(api.updateAccount).mockResolvedValue(undefined);
+  vi.mocked(api.deleteAccount).mockResolvedValue(undefined);
   vi.mocked(api.listMovements).mockResolvedValue(movements);
   vi.mocked(api.createMovement).mockResolvedValue(movements[0]);
   vi.mocked(api.listMovementMonths).mockResolvedValue([{ year: 2024, month: 1 }]);
@@ -118,6 +122,48 @@ describe("routing", () => {
     expect(vi.mocked(api.createAccount).mock.calls[0][0].name).toBe("New Bank");
     // back on the list, which reloads
     await waitFor(() => expect(api.listAccounts).toHaveBeenCalledTimes(2));
+  });
+
+  it("navigates from account detail to the edit page, updates, and returns", async () => {
+    renderAt("/accounts/1");
+    fireEvent.click(await screen.findByRole("link", { name: /edit/i }));
+
+    const nameInput = await screen.findByLabelText(/name/i);
+    fireEvent.input(nameInput, { target: { value: "Renamed Bank" } });
+    await tick();
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() =>
+      expect(api.updateAccount).toHaveBeenCalledWith("1", { name: "Renamed Bank", type: "Bank", currency: "EUR" }),
+    );
+    // back on the detail page, the account reloads
+    await waitFor(() => expect(api.getAccount).toHaveBeenCalledTimes(2));
+  });
+
+  it("deletes the account after confirming in the modal and returns to the list", async () => {
+    renderAt("/accounts/1");
+    fireEvent.click(await screen.findByRole("button", { name: /delete/i }));
+
+    // confirmation modal appears; nothing deleted yet
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(api.deleteAccount).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /confirm/i }));
+
+    await waitFor(() => expect(api.deleteAccount).toHaveBeenCalledWith("1"));
+    // back on the list, which loads
+    await waitFor(() => expect(api.listAccounts).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("Bank A")).toBeInTheDocument();
+  });
+
+  it("cancelling the delete modal does not delete the account", async () => {
+    renderAt("/accounts/1");
+    fireEvent.click(await screen.findByRole("button", { name: /delete/i }));
+
+    fireEvent.click(await screen.findByRole("button", { name: /cancel/i }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(api.deleteAccount).not.toHaveBeenCalled();
   });
 
   it("account detail page shows movements via the month browser", async () => {
