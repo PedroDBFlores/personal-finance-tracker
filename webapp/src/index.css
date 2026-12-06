@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Class-based dark mode: dark: utilities apply when <html> has .dark
+   (toggled from the NavBar, see src/theme.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Brand palette: the app's primary color is orange. Components reference
    brand-* utilities so the whole UI shares one palette. */
 @theme {
