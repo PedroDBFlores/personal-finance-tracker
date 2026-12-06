@@ -155,7 +155,7 @@ export interface CreateInvestmentInput {
   currency: string;
 }
 
-export type UpdateInvestmentInput = Partial<CreateInvestmentInput>;
+export type UpdateInvestmentInput = Partial<CreateInvestmentInput> & { account_id?: string };
 
 export interface InvestmentTransaction {
   id: string;

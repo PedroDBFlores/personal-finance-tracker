@@ -164,6 +164,29 @@ func TestInvestmentHandlerUpdate(t *testing.T) {
 		require.Nil(t, patch.Type)
 	})
 
+	t.Run("moves the investment to another account via account_id", func(t *testing.T) {
+		updater := &usecasesfakes.FakeInvestmentUpdater{}
+		updater.UpdateReturns(nil)
+		r := newInvestmentRouter(nil, nil, nil, updater, nil, nil)
+		investmentId := domain.NewId()
+
+		rec := doRequest(t, r, http.MethodPatch, "/accounts/2/investments/"+investmentId.String(), map[string]string{"account_id": "3"})
+
+		require.Equal(t, http.StatusNoContent, rec.Code)
+		_, _, _, patch := updater.UpdateArgsForCall(0)
+		require.NotNil(t, patch.AccountId)
+		require.Equal(t, domain.Id(3), *patch.AccountId)
+	})
+
+	t.Run("returns 400 on invalid account_id", func(t *testing.T) {
+		updater := &usecasesfakes.FakeInvestmentUpdater{}
+		r := newInvestmentRouter(nil, nil, nil, updater, nil, nil)
+
+		rec := doRequest(t, r, http.MethodPatch, "/accounts/2/investments/"+domain.NewId().String(), map[string]string{"account_id": "abc"})
+		require.Equal(t, http.StatusBadRequest, rec.Code)
+		require.Equal(t, 0, updater.UpdateCallCount())
+	})
+
 	t.Run("returns 400 on invalid type", func(t *testing.T) {
 		updater := &usecasesfakes.FakeInvestmentUpdater{}
 		r := newInvestmentRouter(nil, nil, nil, updater, nil, nil)

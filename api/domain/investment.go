@@ -112,6 +112,8 @@ func (i *Investment) UpdateCurrentValue(transactions []InvestmentTransaction) {
 
 // InvestmentPatch represents the fields to modify on an Investment. Nil fields are left unchanged.
 type InvestmentPatch struct {
+	// AccountId moves the investment to another account when set.
+	AccountId *Id
 	// Name replaces the investment name when set.
 	Name *string
 	// Type replaces the investment type when set.

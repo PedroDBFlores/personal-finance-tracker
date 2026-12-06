@@ -29,6 +29,9 @@ func (r *InvestmentRepository) Create(ctx context.Context, accountId domain.Id, 
 
 func (r *InvestmentRepository) Update(ctx context.Context, accountId domain.Id, id domain.Id, update domain.InvestmentPatch) error {
 	assignments := map[string]interface{}{}
+	if update.AccountId != nil {
+		assignments["account_id"] = *update.AccountId
+	}
 	if update.Name != nil {
 		assignments["name"] = *update.Name
 	}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
@@ -44,6 +45,7 @@ type createInvestmentRequest struct {
 }
 
 type updateInvestmentRequest struct {
+	AccountId    *string     `json:"account_id"`
 	Name         *string     `json:"name"`
 	Type         *string     `json:"type"`
 	Currency     *string     `json:"currency"`
@@ -191,6 +193,15 @@ func (h *InvestmentHandler) Update(w http.ResponseWriter, r *http.Request) {
 		Currency:     (*domain.Currency)(req.Currency),
 		PurchaseDate: req.PurchaseDate,
 		MaturityDate: req.MaturityDate,
+	}
+	if req.AccountId != nil {
+		n, err := strconv.ParseUint(*req.AccountId, 10, 64)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid account_id parameter")
+			return
+		}
+		newAccountId := domain.Id(n)
+		patch.AccountId = &newAccountId
 	}
 	if req.Type != nil {
 		investmentType, err := domain.ParseInvestmentType(*req.Type)
