@@ -1,7 +1,14 @@
 import { createSignal, For, Show } from "solid-js";
 import { useNavigate, useParams } from "@solidjs/router";
-import type { Investment, InvestmentTransaction } from "../api";
-import { deleteInvestment, deleteInvestmentTransaction, getInvestment, listInvestmentTransactions } from "../api";
+import type { Account, Investment, InvestmentTransaction } from "../api";
+import {
+  deleteInvestment,
+  deleteInvestmentTransaction,
+  getInvestment,
+  listAccounts,
+  listInvestmentTransactions,
+  updateInvestment,
+} from "../api";
 import { RouterLink } from "../components/atoms/RouterLink";
 import { Badge } from "../components/atoms/Badge";
 import { EmptyState } from "../components/atoms/EmptyState";
@@ -21,6 +28,10 @@ export default function InvestmentDetailPage() {
   const [deletingTxId, setDeletingTxId] = createSignal<string | null>(null);
   const [confirmTxOpen, setConfirmTxOpen] = createSignal(false);
   const [deletingTx, setDeletingTx] = createSignal(false);
+  const [moveOpen, setMoveOpen] = createSignal(false);
+  const [accounts, setAccounts] = createSignal<Account[]>([]);
+  const [targetAccountId, setTargetAccountId] = createSignal("");
+  const [moving, setMoving] = createSignal(false);
 
   // the component body runs once on mount
   void (async () => {
@@ -38,6 +49,33 @@ export default function InvestmentDetailPage() {
       setError(e instanceof Error ? e.message : String(e));
     }
   })();
+
+  async function openMove() {
+    try {
+      const list = await listAccounts();
+      setAccounts(list.filter((a) => a.id !== params.id));
+      setTargetAccountId(list.find((a) => a.id !== params.id)?.id ?? "");
+      setMoveOpen(true);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async function confirmMove() {
+    const { id: accountId, investmentId } = params;
+    const target = targetAccountId();
+    if (!accountId || !investmentId || !target) return;
+    setMoving(true);
+    try {
+      await updateInvestment(accountId, investmentId, { account_id: target });
+      navigate(`/accounts/${target}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setMoving(false);
+      setMoveOpen(false);
+    }
+  }
 
   async function reloadTransactions() {
     const { id: accountId, investmentId } = params;
@@ -108,6 +146,9 @@ export default function InvestmentDetailPage() {
           >
             Edit
           </RouterLink>
+          <button type="button" class="btn-secondary" onClick={openMove}>
+            Move to account
+          </button>
           <button type="button" class="btn-danger" onClick={() => setConfirmInvestmentOpen(true)}>
             Delete investment
           </button>
@@ -172,6 +213,38 @@ export default function InvestmentDetailPage() {
           Back to account
         </RouterLink>
       </div>
+      <Show when={moveOpen()}>
+        <div class="fixed inset-0 bg-black/50 flex items-center justify-center p-4" role="presentation">
+          <div class="card bg-white dark:bg-gray-800 max-w-md w-full" role="dialog" aria-modal="true" aria-label="Move investment">
+            <h3 class="text-lg font-semibold mb-2">Move investment</h3>
+            <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">
+              Move {investment()?.name ?? "this investment"} (and its transactions) to another account.
+            </p>
+            <label class="block text-sm font-medium mb-1" for="move-target">
+              Target account
+            </label>
+            <select
+              id="move-target"
+              aria-label="target account"
+              class="input mb-4"
+              value={targetAccountId()}
+              onChange={(e) => setTargetAccountId(e.currentTarget.value)}
+            >
+              <For each={accounts()}>
+                {(a) => <option value={a.id}>{a.name}</option>}
+              </For>
+            </select>
+            <div class="flex gap-3 justify-end">
+              <button type="button" class="btn-primary" disabled={moving() || !targetAccountId()} onClick={confirmMove}>
+                Confirm
+              </button>
+              <button type="button" class="link-muted self-center" disabled={moving()} onClick={() => setMoveOpen(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </Show>
       <ConfirmDialog
         open={confirmTxOpen()}
         title="Delete transaction"

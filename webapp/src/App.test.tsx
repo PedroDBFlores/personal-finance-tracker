@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@solidjs/testing-library";
+import { render, screen, fireEvent, waitFor, within } from "@solidjs/testing-library";
 import { createRouter, memoryHistory } from "@solidjs/router";
 import { routes } from "./App";
 import * as api from "./api";
@@ -440,6 +440,21 @@ describe("routing", () => {
 
     await waitFor(() => expect(api.deleteInvestmentTransaction).toHaveBeenCalledWith("1", "inv-1", "tx-1"));
     await waitFor(() => expect(api.listInvestmentTransactions).toHaveBeenCalledTimes(2));
+  });
+
+  it("moves an investment to another account via the move dialog", async () => {
+    renderAt("/accounts/1/investments/inv-1");
+    fireEvent.click(await screen.findByRole("button", { name: /move/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    const select = within(dialog).getByLabelText(/target account/i);
+    fireEvent.change(select, { target: { value: "2" } });
+    await tick();
+    fireEvent.click(within(dialog).getByRole("button", { name: /confirm/i }));
+
+    await waitFor(() => expect(api.updateInvestment).toHaveBeenCalledWith("1", "inv-1", { account_id: "2" }));
+    // navigated to the target account's detail page
+    await waitFor(() => expect(api.getAccount).toHaveBeenCalledWith("2"));
   });
 
   it("computes the amount from quantity and price for buy/sell transactions", async () => {

@@ -102,6 +102,31 @@ func TestInvestmentRepository(t *testing.T) {
 		require.Equal(t, domain.ETF, inv.Type)
 	})
 
+	t.Run("update can move the investment to another account", func(t *testing.T) {
+		db, err := getInMemoryDatabase(t, logger)
+		require.NoError(t, err)
+		accRepo := database.NewAccountRepository(db)
+		accountA, err := accRepo.Create(ctx, baseAccount)
+		require.NoError(t, err)
+		otherAccount := baseAccount
+		otherAccount.Name = "Other Bank"
+		accountB, err := accRepo.Create(ctx, otherAccount)
+		require.NoError(t, err)
+		repo := database.NewInvestmentRepository(db)
+		id, err := repo.Create(ctx, *accountA, newInvestment(*accountA))
+		require.NoError(t, err)
+
+		err = repo.Update(ctx, *accountA, *id, domain.InvestmentPatch{AccountId: accountB})
+		require.NoError(t, err)
+
+		// gone from the old account, present in the new one
+		_, err = repo.Get(ctx, *accountA, *id)
+		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Investment", id.String()))
+		moved, err := repo.Get(ctx, *accountB, *id)
+		require.NoError(t, err)
+		require.Equal(t, *accountB, moved.AccountId)
+	})
+
 	t.Run("update returns ResourceNotFoundError if the investment doesn't exist", func(t *testing.T) {
 		db, err := getInMemoryDatabase(t, logger)
 		require.NoError(t, err)
