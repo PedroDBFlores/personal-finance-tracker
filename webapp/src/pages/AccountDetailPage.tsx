@@ -2,6 +2,7 @@ import { createSignal, For, Show } from "solid-js";
 import { useNavigate, useParams } from "@solidjs/router";
 import type { Account, AccountBalance, Investment } from "../api";
 import { deleteAccount, getAccount, getAccountBalance, listInvestments } from "../api";
+import { exportMovementsCsv } from "../csv";
 import { RouterLink } from "../components/atoms/RouterLink";
 import { Badge } from "../components/atoms/Badge";
 import { EmptyState } from "../components/atoms/EmptyState";
@@ -95,7 +96,16 @@ export default function AccountDetailPage() {
         </p>
       </Show>
       <div class="flex flex-col gap-2">
-        <h3 class="text-lg font-semibold">Movements</h3>
+        <div class="flex justify-between items-center">
+          <h3 class="text-lg font-semibold">Movements</h3>
+          <button
+            type="button"
+            class="btn-secondary"
+            onClick={() => void exportMovementsCsv(params.id, account()?.name ?? "account")}
+          >
+            Export CSV
+          </button>
+        </div>
         <MovementMonthBrowser accountId={params.id} />
         <RouterLink to="/" class="link-muted self-start">
           Back to accounts

@@ -241,6 +241,19 @@ describe("routing", () => {
     await waitFor(() => expect(api.listMovementsByMonth).toHaveBeenCalledTimes(2));
   });
 
+  it("exports the account movements to CSV when clicking Export CSV", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, {
+      createObjectURL: vi.fn(() => "blob:mock"),
+      revokeObjectURL: vi.fn(),
+    }));
+    renderAt("/accounts/1");
+    fireEvent.click(await screen.findByRole("button", { name: /export csv/i }));
+
+    await waitFor(() => expect(api.listMovements).toHaveBeenCalledWith("1"));
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled());
+    vi.unstubAllGlobals();
+  });
+
   it("account detail page also lists investments", async () => {
     renderAt("/accounts/1");
 
