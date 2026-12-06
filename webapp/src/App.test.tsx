@@ -237,8 +237,9 @@ describe("routing", () => {
     fireEvent.click(screen.getByRole("button", { name: /confirm/i }));
 
     await waitFor(() => expect(api.deleteMovement).toHaveBeenCalledWith("1", "1"));
-    // the month's movements are reloaded after the delete
-    await waitFor(() => expect(api.listMovementsByMonth).toHaveBeenCalledTimes(2));
+    // the month's movements are reloaded after the delete (the monthly summary
+    // also fetches the month once on mount)
+    await waitFor(() => expect(api.listMovementsByMonth).toHaveBeenCalledTimes(3));
   });
 
   it("exports the account movements to CSV when clicking Export CSV", async () => {
@@ -252,6 +253,28 @@ describe("routing", () => {
     await waitFor(() => expect(api.listMovements).toHaveBeenCalledWith("1"));
     await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled());
     vi.unstubAllGlobals();
+  });
+
+  it("account detail page shows the monthly spending summary", async () => {
+    vi.mocked(api.listMovementMonths).mockResolvedValue([
+      { year: 2024, month: 1 },
+      { year: 2023, month: 12 },
+    ]);
+    vi.mocked(api.listMovementsByMonth).mockImplementation((_id: string, y: number, m: number) =>
+      Promise.resolve(
+        y === 2024 && m === 1
+          ? [
+              { id: "1", account_id: "1", description: "Salary", value: "1000.00", type: "Credit", date: "2024-01-02T03:04:05Z" },
+              { id: "2", account_id: "1", description: "Groceries", value: "25.99", type: "Debit", date: "2024-01-03T03:04:05Z" },
+            ]
+          : [{ id: "3", account_id: "1", description: "Rent", value: "800.00", type: "Debit", date: "2023-12-01T03:04:05Z" }],
+      ),
+    );
+    renderAt("/accounts/1");
+
+    // 2024-01: in 1000.00, out 25.99 -> net 974.01; 2023-12: out 800.00 -> net -800.00
+    expect(await screen.findByText(/net 974\.01/)).toBeInTheDocument();
+    expect(screen.getByText(/net -800\.00/)).toBeInTheDocument();
   });
 
   it("account detail page also lists investments", async () => {
