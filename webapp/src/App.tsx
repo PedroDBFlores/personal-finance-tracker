@@ -6,6 +6,7 @@ import NewAccountPage from "./pages/NewAccountPage";
 import EditAccountPage from "./pages/EditAccountPage";
 import AccountDetailPage from "./pages/AccountDetailPage";
 import NewMovementPage from "./pages/NewMovementPage";
+import EditMovementPage from "./pages/EditMovementPage";
 import NewInvestmentPage from "./pages/NewInvestmentPage";
 import InvestmentDetailPage from "./pages/InvestmentDetailPage";
 import NewInvestmentTransactionPage from "./pages/NewInvestmentTransactionPage";
@@ -18,6 +19,7 @@ export const routes: RouteDefinition[] = [
   { path: "/accounts/:id", component: AccountDetailPage },
   { path: "/accounts/:id/edit", component: EditAccountPage },
   { path: "/accounts/:id/movements/new", component: NewMovementPage },
+  { path: "/accounts/:id/movements/:movementId/edit", component: EditMovementPage },
   { path: "/accounts/:id/investments/new", component: NewInvestmentPage },
   { path: "/accounts/:id/investments/:investmentId", component: InvestmentDetailPage },
   { path: "/accounts/:id/investments/:investmentId/transactions/new", component: NewInvestmentTransactionPage },

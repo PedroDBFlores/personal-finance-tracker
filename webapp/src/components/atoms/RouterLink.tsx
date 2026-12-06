@@ -5,12 +5,13 @@ import type { JSX } from "@solidjs/web";
 type RouterLinkProps = {
   to: string;
   class?: string;
+  ariaLabel?: string;
   children?: JSX.Element;
 };
 
 export function RouterLink(props: RouterLinkProps) {
   return (
-    <a href={props.to} class={props.class}>
+    <a href={props.to} class={props.class} aria-label={props.ariaLabel}>
       {props.children}
     </a>
   );

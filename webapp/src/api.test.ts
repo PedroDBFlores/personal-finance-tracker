@@ -7,7 +7,10 @@ import {
   updateAccount,
   deleteAccount,
   listMovements,
+  getMovement,
   createMovement,
+  updateMovement,
+  deleteMovement,
   listMovementMonths,
   listMovementsByMonth,
   listInvestments,
@@ -113,6 +116,37 @@ describe("api client", () => {
 
     expect(result).toEqual(movements);
     expect(fetchMock).toHaveBeenCalledWith(`${base}/accounts/2/movements`, expect.anything());
+  });
+
+  it("gets a single movement", async () => {
+    const movement = { id: "7", account_id: "2", description: "Salary", value: "1000.00", type: "Credit", date: "2024-01-02T03:04:05Z" };
+    const fetchMock = mockFetchOnce(200, movement);
+
+    const result = await getMovement("2", "7");
+
+    expect(result).toEqual(movement);
+    expect(fetchMock).toHaveBeenCalledWith(`${base}/accounts/2/movements/7`, expect.anything());
+  });
+
+  it("updates a movement with a JSON patch body", async () => {
+    const fetchMock = mockFetchOnce(204, null);
+
+    await updateMovement("2", "7", { value: "1200.00" });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${base}/accounts/2/movements/7`);
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(init.body as string)).toEqual({ value: "1200.00" });
+  });
+
+  it("deletes a movement", async () => {
+    const fetchMock = mockFetchOnce(204, null);
+
+    await deleteMovement("2", "7");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${base}/accounts/2/movements/7`);
+    expect(init.method).toBe("DELETE");
   });
 
   it("creates a movement", async () => {
