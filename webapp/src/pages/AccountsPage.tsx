@@ -2,6 +2,7 @@ import { createSignal, Show } from "solid-js";
 import type { Account, AccountBalance } from "../api";
 import { getAccountBalance, listAccounts } from "../api";
 import { Loading } from "../components/atoms/Loading";
+import { RouterLink } from "../components/atoms/RouterLink";
 import { PageHeader } from "../components/molecules/PageHeader";
 import { AccountList } from "../components/organisms/AccountList";
 
@@ -26,6 +27,9 @@ export default function AccountsPage() {
   return (
     <div>
       <PageHeader title="Accounts" action={{ to: "/accounts/new", label: "New account" }} />
+      <RouterLink to="/dashboard" class="link self-start mb-3">
+        Dashboard
+      </RouterLink>
       <Show when={error()}>
         <p role="alert" class="text-red-500">
           {error()}

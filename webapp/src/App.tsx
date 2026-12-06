@@ -2,6 +2,7 @@ import { createRouter } from "@solidjs/router";
 import type { RouteDefinition } from "@solidjs/router";
 import { NavBar } from "./components/molecules/NavBar";
 import AccountsPage from "./pages/AccountsPage";
+import DashboardPage from "./pages/DashboardPage";
 import NewAccountPage from "./pages/NewAccountPage";
 import EditAccountPage from "./pages/EditAccountPage";
 import AccountDetailPage from "./pages/AccountDetailPage";
@@ -17,6 +18,7 @@ import EditInvestmentTransactionPage from "./pages/EditInvestmentTransactionPage
 // memory history via createRouter({ routes, history: memoryHistory(path) }).
 export const routes: RouteDefinition[] = [
   { path: "/", component: AccountsPage },
+  { path: "/dashboard", component: DashboardPage },
   { path: "/accounts/new", component: NewAccountPage },
   { path: "/accounts/:id", component: AccountDetailPage },
   { path: "/accounts/:id/edit", component: EditAccountPage },

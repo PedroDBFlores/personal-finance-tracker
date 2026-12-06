@@ -102,6 +102,25 @@ beforeEach(() => {
 });
 
 describe("routing", () => {
+  it("dashboard page shows each account and the net worth grouped by currency", async () => {
+    vi.mocked(api.getAccountBalance).mockImplementation((id: string) =>
+      Promise.resolve(
+        id === "1"
+          ? { account_id: "1", currency: "EUR", movements_balance: "974.01", investments_balance: "1000.00", total_balance: "1974.01" }
+          : { account_id: "2", currency: "USD", movements_balance: "500.00", investments_balance: "0.00", total_balance: "500.00" },
+      ),
+    );
+    renderAt("/dashboard");
+
+    expect(await screen.findByText("Bank A")).toBeInTheDocument();
+    expect(screen.getByText("Broker B")).toBeInTheDocument();
+    // net worth totals per currency (each total also appears on its account row)
+    expect(screen.getByText(/net worth/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/1974\.01 EUR/)).length).toBe(2);
+    expect(screen.getAllByText(/500\.00 USD/).length).toBe(2);
+    expect(api.listAccounts).toHaveBeenCalled();
+  });
+
   it("main page lists accounts", async () => {
     renderAt("/");
     expect(await screen.findByText("Bank A")).toBeInTheDocument();
