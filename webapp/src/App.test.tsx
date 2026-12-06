@@ -24,8 +24,13 @@ vi.mock("./api", async (importOriginal) => {
     listInvestments: vi.fn(),
     getInvestment: vi.fn(),
     createInvestment: vi.fn(),
+    updateInvestment: vi.fn(),
+    deleteInvestment: vi.fn(),
     listInvestmentTransactions: vi.fn(),
+    getInvestmentTransaction: vi.fn(),
     createInvestmentTransaction: vi.fn(),
+    updateInvestmentTransaction: vi.fn(),
+    deleteInvestmentTransaction: vi.fn(),
   };
 });
 
@@ -87,8 +92,13 @@ beforeEach(() => {
   vi.mocked(api.listInvestments).mockResolvedValue([investment]);
   vi.mocked(api.getInvestment).mockResolvedValue(investment);
   vi.mocked(api.createInvestment).mockResolvedValue(investment);
+  vi.mocked(api.updateInvestment).mockResolvedValue(undefined);
+  vi.mocked(api.deleteInvestment).mockResolvedValue(undefined);
   vi.mocked(api.listInvestmentTransactions).mockResolvedValue(investmentTransactions);
+  vi.mocked(api.getInvestmentTransaction).mockResolvedValue(investmentTransactions[0]);
   vi.mocked(api.createInvestmentTransaction).mockResolvedValue(investmentTransactions[0]);
+  vi.mocked(api.updateInvestmentTransaction).mockResolvedValue(undefined);
+  vi.mocked(api.deleteInvestmentTransaction).mockResolvedValue(undefined);
 });
 
 describe("routing", () => {
@@ -296,6 +306,74 @@ describe("routing", () => {
       }),
     );
     // back on the investment detail page, transactions reloaded
+    await waitFor(() => expect(api.listInvestmentTransactions).toHaveBeenCalledTimes(2));
+  });
+
+  it("edits an investment from its detail page and returns", async () => {
+    renderAt("/accounts/1/investments/inv-1");
+    fireEvent.click(await screen.findByRole("link", { name: "Edit investment" }));
+
+    await waitFor(() => expect(api.getInvestment).toHaveBeenCalledWith("1", "inv-1"));
+    const nameInput = await screen.findByLabelText(/name/i);
+    fireEvent.input(nameInput, { target: { value: "VWCE" } });
+    await tick();
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() =>
+      expect(api.updateInvestment).toHaveBeenCalledWith("1", "inv-1", { name: "VWCE", type: "ETF", currency: "USD" }),
+    );
+    // back on the investment detail page, which reloads
+    await waitFor(() => expect(api.listInvestmentTransactions).toHaveBeenCalledTimes(2));
+  });
+
+  it("deletes an investment after confirming in the modal and returns to the account", async () => {
+    renderAt("/accounts/1/investments/inv-1");
+    fireEvent.click(await screen.findByRole("button", { name: "Delete investment" }));
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(api.deleteInvestment).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /confirm/i }));
+
+    await waitFor(() => expect(api.deleteInvestment).toHaveBeenCalledWith("1", "inv-1"));
+    // back on the account detail page, investments reloaded
+    await waitFor(() => expect(api.listInvestments).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("Bank A")).toBeInTheDocument();
+  });
+
+  it("edits a transaction from the investment detail page and returns", async () => {
+    renderAt("/accounts/1/investments/inv-1");
+    fireEvent.click(await screen.findByRole("link", { name: /edit transaction/i }));
+
+    await waitFor(() => expect(api.getInvestmentTransaction).toHaveBeenCalledWith("1", "inv-1", "tx-1"));
+    const descInput = await screen.findByLabelText(/description/i);
+    fireEvent.input(descInput, { target: { value: "Updated buy" } });
+    await tick();
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() =>
+      expect(api.updateInvestmentTransaction).toHaveBeenCalledWith("1", "inv-1", "tx-1", {
+        type: "Buy",
+        amount: "1000.00",
+        quantity: "10.00",
+        price: "100.00",
+        description: "Updated buy",
+      }),
+    );
+    // back on the investment detail page, transactions reloaded
+    await waitFor(() => expect(api.listInvestmentTransactions).toHaveBeenCalledTimes(2));
+  });
+
+  it("deletes a transaction after confirming in the modal and reloads the list", async () => {
+    renderAt("/accounts/1/investments/inv-1");
+    fireEvent.click(await screen.findByRole("button", { name: /delete transaction/i }));
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(api.deleteInvestmentTransaction).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /confirm/i }));
+
+    await waitFor(() => expect(api.deleteInvestmentTransaction).toHaveBeenCalledWith("1", "inv-1", "tx-1"));
     await waitFor(() => expect(api.listInvestmentTransactions).toHaveBeenCalledTimes(2));
   });
 

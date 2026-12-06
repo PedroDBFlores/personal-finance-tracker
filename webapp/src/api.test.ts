@@ -16,8 +16,13 @@ import {
   listInvestments,
   getInvestment,
   createInvestment,
+  updateInvestment,
+  deleteInvestment,
   listInvestmentTransactions,
+  getInvestmentTransaction,
   createInvestmentTransaction,
+  updateInvestmentTransaction,
+  deleteInvestmentTransaction,
   ApiError,
 } from "./api";
 
@@ -216,6 +221,27 @@ describe("api client", () => {
     expect(JSON.parse(init.body as string)).toEqual({ name: "Vanguard ETF", type: "ETF", currency: "USD" });
   });
 
+  it("updates an investment with a JSON patch body", async () => {
+    const fetchMock = mockFetchOnce(204, null);
+
+    await updateInvestment("2", "inv-1", { name: "VWCE" });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${base}/accounts/2/investments/inv-1`);
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(init.body as string)).toEqual({ name: "VWCE" });
+  });
+
+  it("deletes an investment", async () => {
+    const fetchMock = mockFetchOnce(204, null);
+
+    await deleteInvestment("2", "inv-1");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${base}/accounts/2/investments/inv-1`);
+    expect(init.method).toBe("DELETE");
+  });
+
   it("lists transactions of an investment", async () => {
     const txs = [
       { id: "tx-1", investment_id: "inv-1", type: "Buy", amount: "0.00", quantity: "10.00", price: "100.00", date: "2024-01-02T03:04:05Z", description: "Initial Buy" },
@@ -240,6 +266,37 @@ describe("api client", () => {
     expect(url).toBe(`${base}/accounts/2/investments/inv-1/transactions`);
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body as string)).toEqual(input);
+  });
+
+  it("gets a single investment transaction", async () => {
+    const tx = { id: "tx-1", investment_id: "inv-1", type: "Buy", amount: "0.00", quantity: "10.00", price: "100.00", date: "2024-01-02T03:04:05Z", description: "Initial Buy" };
+    const fetchMock = mockFetchOnce(200, tx);
+
+    const result = await getInvestmentTransaction("2", "inv-1", "tx-1");
+
+    expect(result).toEqual(tx);
+    expect(fetchMock).toHaveBeenCalledWith(`${base}/accounts/2/investments/inv-1/transactions/tx-1`, expect.anything());
+  });
+
+  it("updates an investment transaction with a JSON patch body", async () => {
+    const fetchMock = mockFetchOnce(204, null);
+
+    await updateInvestmentTransaction("2", "inv-1", "tx-1", { description: "Initial buy" });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${base}/accounts/2/investments/inv-1/transactions/tx-1`);
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(init.body as string)).toEqual({ description: "Initial buy" });
+  });
+
+  it("deletes an investment transaction", async () => {
+    const fetchMock = mockFetchOnce(204, null);
+
+    await deleteInvestmentTransaction("2", "inv-1", "tx-1");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${base}/accounts/2/investments/inv-1/transactions/tx-1`);
+    expect(init.method).toBe("DELETE");
   });
 
   it("throws ApiError with status and message on failure", async () => {

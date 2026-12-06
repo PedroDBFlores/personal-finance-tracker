@@ -154,6 +154,8 @@ export interface CreateInvestmentInput {
   currency: string;
 }
 
+export type UpdateInvestmentInput = Partial<CreateInvestmentInput>;
+
 export interface InvestmentTransaction {
   id: string;
   investment_id: string;
@@ -173,6 +175,8 @@ export interface CreateInvestmentTransactionInput {
   description: string;
 }
 
+export type UpdateInvestmentTransactionInput = Partial<CreateInvestmentTransactionInput>;
+
 export function listInvestments(accountId: string): Promise<Investment[]> {
   return request<Investment[]>(`/accounts/${accountId}/investments`);
 }
@@ -188,6 +192,17 @@ export function createInvestment(accountId: string, input: CreateInvestmentInput
   });
 }
 
+export function updateInvestment(accountId: string, id: string, input: UpdateInvestmentInput): Promise<void> {
+  return request<void>(`/accounts/${accountId}/investments/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteInvestment(accountId: string, id: string): Promise<void> {
+  return request<void>(`/accounts/${accountId}/investments/${id}`, { method: "DELETE" });
+}
+
 export function listInvestmentTransactions(accountId: string, investmentId: string): Promise<InvestmentTransaction[]> {
   return request<InvestmentTransaction[]>(`/accounts/${accountId}/investments/${investmentId}/transactions`);
 }
@@ -201,4 +216,28 @@ export function createInvestmentTransaction(
     method: "POST",
     body: JSON.stringify(input),
   });
+}
+
+export function getInvestmentTransaction(
+  accountId: string,
+  investmentId: string,
+  id: string,
+): Promise<InvestmentTransaction> {
+  return request<InvestmentTransaction>(`/accounts/${accountId}/investments/${investmentId}/transactions/${id}`);
+}
+
+export function updateInvestmentTransaction(
+  accountId: string,
+  investmentId: string,
+  id: string,
+  input: UpdateInvestmentTransactionInput,
+): Promise<void> {
+  return request<void>(`/accounts/${accountId}/investments/${investmentId}/transactions/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteInvestmentTransaction(accountId: string, investmentId: string, id: string): Promise<void> {
+  return request<void>(`/accounts/${accountId}/investments/${investmentId}/transactions/${id}`, { method: "DELETE" });
 }
