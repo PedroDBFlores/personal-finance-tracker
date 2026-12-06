@@ -143,6 +143,7 @@ export interface Investment {
   name: string;
   type: string;
   current_value: string; // decimal string, e.g. "760.00"
+  profit_loss: string; // decimal string, e.g. "200.00" or "-50.00"
   currency: string;
   purchase_date: string;
   maturity_date?: string | null;

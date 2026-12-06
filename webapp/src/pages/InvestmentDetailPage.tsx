@@ -96,6 +96,11 @@ export default function InvestmentDetailPage() {
           <Badge>{investment()!.type}</Badge>
           <Badge tone="purple">{investment()!.currency}</Badge>
           <span class="font-medium">Current value: {investment()!.current_value}</span>
+          <span
+            class={`font-medium ${Number(investment()!.profit_loss) >= 0 ? "text-green-600" : "text-red-600"}`}
+          >
+            P&amp;L: {investment()!.profit_loss}
+          </span>
           <RouterLink
             to={`/accounts/${params.id}/investments/${params.investmentId}/edit`}
             class="btn-secondary ml-auto"
