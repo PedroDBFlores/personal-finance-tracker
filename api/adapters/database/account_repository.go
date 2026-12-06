@@ -75,12 +75,27 @@ func (r *AccountRepository) List(ctx context.Context) ([]domain.Account, error) 
 }
 
 func (r *AccountRepository) Delete(ctx context.Context, id domain.Id) error {
-	if rowsAffected, err := gorm.G[Account](r.db).Where("id = ?", id).Delete(ctx); err != nil {
-		return err
-	} else if rowsAffected == 0 {
-		return app_errors.NewResourceNotFoundError("Account", id.String())
-	}
-	return nil
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// cascade: transactions of the account's investments, then the
+		// investments, the movements, and finally the account itself
+		if _, err := gorm.G[InvestmentTransaction](tx).
+			Where("investment_id IN (?)", tx.Model(&Investment{}).Select("id").Where("account_id = ?", id)).
+			Delete(ctx); err != nil {
+			return err
+		}
+		if _, err := gorm.G[Investment](tx).Where("account_id = ?", id).Delete(ctx); err != nil {
+			return err
+		}
+		if _, err := gorm.G[Movement](tx).Where("account_id = ?", id).Delete(ctx); err != nil {
+			return err
+		}
+		if rowsAffected, err := gorm.G[Account](tx).Where("id = ?", id).Delete(ctx); err != nil {
+			return err
+		} else if rowsAffected == 0 {
+			return app_errors.NewResourceNotFoundError("Account", id.String())
+		}
+		return nil
+	})
 }
 
 func dbAccountToDomainAccount(account Account) domain.Account {

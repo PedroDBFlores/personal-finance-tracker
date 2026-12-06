@@ -191,5 +191,64 @@ func TestAccountRepository(t *testing.T) {
 
 			require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Account", id.String()))
 		})
+
+		t.Run("cascades the delete to movements, investments and investment transactions", func(t *testing.T) {
+			db, err := getInMemoryDatabase(t, logger)
+			require.NoError(t, err)
+			repo := database.NewAccountRepository(db)
+			movementRepo := database.NewMovementRepository(db)
+			investmentRepo := database.NewInvestmentRepository(db)
+			txRepo := database.NewInvestmentTransactionRepository(db)
+			now := time.Now()
+
+			accountId, err := repo.Create(ctx, domain.Account{
+				Name:      "Random Bank",
+				Type:      domain.AccountTypeBank,
+				Currency:  domain.CurrencyEUR,
+				CreatedAt: now,
+			})
+			require.NoError(t, err)
+
+			_, err = movementRepo.Create(ctx, *accountId, domain.Movement{
+				Description: "Salary",
+				Value:       domain.Money(100000),
+				Type:        domain.MovementTypeCredit,
+				Date:        now,
+			})
+			require.NoError(t, err)
+
+			investmentId, err := investmentRepo.Create(ctx, *accountId, domain.Investment{
+				Name:         "Vanguard ETF",
+				Type:         domain.ETF,
+				Currency:     domain.CurrencyUSD,
+				PurchaseDate: now,
+			})
+			require.NoError(t, err)
+
+			_, err = txRepo.Create(ctx, *accountId, *investmentId, domain.InvestmentTransaction{
+				Type:        domain.Deposit,
+				Amount:      domain.Money(50000),
+				Quantity:    domain.Money(0),
+				Price:       domain.Money(0),
+				Date:        now,
+				Description: "Initial deposit",
+			})
+			require.NoError(t, err)
+
+			err = repo.Delete(ctx, *accountId)
+			require.NoError(t, err)
+
+			movements, err := movementRepo.List(ctx, *accountId)
+			require.NoError(t, err)
+			require.Empty(t, movements)
+
+			investments, err := investmentRepo.List(ctx, *accountId)
+			require.NoError(t, err)
+			require.Empty(t, investments)
+
+			txs, err := txRepo.List(ctx, *accountId, *investmentId)
+			require.NoError(t, err)
+			require.Empty(t, txs)
+		})
 	})
 }
