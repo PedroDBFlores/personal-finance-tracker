@@ -18,6 +18,9 @@ type Investment struct {
 	// CurrentValue represents the current value of the investment (calculated from its transactions).
 	// Last two digits are cents.
 	CurrentValue Money
+	// ProfitLoss is the performance of the investment (calculated from its transactions):
+	// CurrentValue minus the net cash invested. Last two digits are cents.
+	ProfitLoss Money
 	// Currency defines the investment's currency (e.g., "USD", "EUR")
 	Currency Currency
 	// PurchaseDate defines when the investment was purchased or opened.
@@ -61,17 +64,20 @@ func NewInvestment(
 		Name:         name,
 		Type:         investmentType,
 		CurrentValue: 0,
+		ProfitLoss:   0,
 		Currency:     currency,
 		PurchaseDate: purchaseDate,
 		MaturityDate: maturityDate,
 	}, nil
 }
 
-// UpdateCurrentValue recalculates the CurrentValue based on the given transactions.
+// UpdateCurrentValue recalculates the CurrentValue and ProfitLoss based on the given transactions.
 // For ETFs: sum of (Quantity * Price) for Buy transactions minus Sell transactions.
 // For Savings/TermDeposit: sum of Deposit amounts minus Withdrawal amounts.
+// ProfitLoss is CurrentValue minus the net cash invested (Buy/Sell/Deposit/Withdraw amounts).
 func (i *Investment) UpdateCurrentValue(transactions []InvestmentTransaction) {
 	value := Money(0)
+	invested := Money(0)
 
 	for _, tx := range transactions {
 		if tx.InvestmentId != i.Id {
@@ -84,19 +90,24 @@ func (i *Investment) UpdateCurrentValue(transactions []InvestmentTransaction) {
 			product := tx.Price * tx.Quantity / 100
 			if tx.Type == Buy {
 				value = value.Add(product)
+				invested = invested.Add(tx.Amount)
 			} else if tx.Type == Sell {
 				value = value.Subtract(product)
+				invested = invested.Subtract(tx.Amount)
 			}
 		} else {
 			if tx.Type == Deposit {
 				value = value.Add(tx.Amount)
+				invested = invested.Add(tx.Amount)
 			} else if tx.Type == Withdraw {
 				value = value.Subtract(tx.Amount)
+				invested = invested.Subtract(tx.Amount)
 			}
 		}
 	}
 
 	i.CurrentValue = value
+	i.ProfitLoss = value.Subtract(invested)
 }
 
 // InvestmentPatch represents the fields to modify on an Investment. Nil fields are left unchanged.

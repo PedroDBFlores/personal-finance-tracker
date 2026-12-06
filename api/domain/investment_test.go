@@ -81,6 +81,43 @@ func TestUpdateCurrentValue(t *testing.T) {
 	})
 }
 
+func TestProfitLoss(t *testing.T) {
+	investmentId := domain.NewId()
+	accountId := domain.NewId()
+	now := time.Now()
+
+	t.Run("ETF: current value minus net cash invested (buy/sell amounts)", func(t *testing.T) {
+		inv, err := domain.NewInvestment(investmentId, accountId, "Vanguard ETF", domain.ETF, domain.CurrencyUSD, now, nil)
+		require.NoError(t, err)
+
+		// Buy 10 shares at $120.00 (cash out 100000 cents) -> current value 120000
+		buy, err := domain.NewInvestmentTransaction(domain.NewId(), investmentId, domain.Buy, domain.Money(100000), domain.Money(1000), domain.Money(12000), now, "Buy")
+		require.NoError(t, err)
+		// Sell 2 shares at $120.00 (cash in 24000 cents) -> current value 96000
+		sell, err := domain.NewInvestmentTransaction(domain.NewId(), investmentId, domain.Sell, domain.Money(24000), domain.Money(200), domain.Money(12000), now, "Sell")
+		require.NoError(t, err)
+
+		inv.UpdateCurrentValue([]domain.InvestmentTransaction{buy, sell})
+		require.Equal(t, domain.Money(96000), inv.CurrentValue)
+		// net invested = 100000 - 24000 = 76000 -> P&L = 96000 - 76000 = 20000
+		require.Equal(t, domain.Money(20000), inv.ProfitLoss)
+	})
+
+	t.Run("savings: deposit minus withdraw equals current value, so P&L is zero", func(t *testing.T) {
+		inv, err := domain.NewInvestment(investmentId, accountId, "Savings", domain.Savings, domain.CurrencyUSD, now, nil)
+		require.NoError(t, err)
+
+		deposit, err := domain.NewInvestmentTransaction(domain.NewId(), investmentId, domain.Deposit, domain.Money(50000), 0, 0, now, "Deposit")
+		require.NoError(t, err)
+		withdraw, err := domain.NewInvestmentTransaction(domain.NewId(), investmentId, domain.Withdraw, domain.Money(20000), 0, 0, now, "Withdraw")
+		require.NoError(t, err)
+
+		inv.UpdateCurrentValue([]domain.InvestmentTransaction{deposit, withdraw})
+		require.Equal(t, domain.Money(30000), inv.CurrentValue)
+		require.Equal(t, domain.Money(0), inv.ProfitLoss)
+	})
+}
+
 func TestParseInvestmentType(t *testing.T) {
 	t.Run("parses valid types", func(t *testing.T) {
 		for s, expected := range map[string]domain.InvestmentType{

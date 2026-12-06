@@ -57,6 +57,7 @@ type investmentResponse struct {
 	Name         string     `json:"name"`
 	Type         string     `json:"type"`
 	CurrentValue string     `json:"current_value"` // formatted decimal, e.g. "1000.00"
+	ProfitLoss   string     `json:"profit_loss"`   // formatted decimal, e.g. "200.00"
 	Currency     string     `json:"currency"`
 	PurchaseDate time.Time  `json:"purchase_date"`
 	MaturityDate *time.Time `json:"maturity_date,omitempty"`
@@ -69,6 +70,7 @@ func toInvestmentResponse(i dtos.InvestmentDto) investmentResponse {
 		Name:         i.Name,
 		Type:         string(i.Type),
 		CurrentValue: i.CurrentValue.String(),
+		ProfitLoss:   i.ProfitLoss.String(),
 		Currency:     string(i.Currency),
 		PurchaseDate: i.PurchaseDate,
 		MaturityDate: i.MaturityDate,

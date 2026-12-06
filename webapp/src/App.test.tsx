@@ -49,6 +49,7 @@ const investment: api.Investment = {
   name: "Vanguard ETF",
   type: "ETF",
   current_value: "760.00",
+  profit_loss: "260.00",
   currency: "USD",
   purchase_date: "2024-01-02T03:04:05Z",
   maturity_date: null,
@@ -322,6 +323,15 @@ describe("routing", () => {
     expect(await screen.findByText(/Initial Buy/)).toBeInTheDocument();
     expect(api.getInvestment).toHaveBeenCalledWith("1", "inv-1");
     expect(api.listInvestmentTransactions).toHaveBeenCalledWith("1", "inv-1");
+  });
+
+  it("investment detail page shows the P&L next to the current value", async () => {
+    renderAt("/accounts/1/investments/inv-1");
+
+    expect(await screen.findByText(/Current value: 760\.00/)).toBeInTheDocument();
+    const pnl = await screen.findByText(/P&L: 260\.00/);
+    expect(pnl).toBeInTheDocument();
+    expect(pnl).toHaveClass("text-green-600");
   });
 
   it("color-codes transaction type pills: Buy/Deposit green, Sell/Withdraw red", async () => {

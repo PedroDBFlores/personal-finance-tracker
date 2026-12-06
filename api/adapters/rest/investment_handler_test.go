@@ -105,6 +105,8 @@ func TestInvestmentHandlerGet(t *testing.T) {
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 		require.Equal(t, "Vanguard ETF", resp["name"])
 		require.Equal(t, "1000.00", resp["current_value"])
+		// buy 10 @ $100.00 -> current value 1000.00, invested amount 0 -> P&L 1000.00
+		require.Equal(t, "1000.00", resp["profit_loss"])
 	})
 
 	t.Run("returns 404 when not found", func(t *testing.T) {
