@@ -39,6 +39,8 @@ export interface CreateMovementInput {
   type: string;
 }
 
+export type UpdateMovementInput = Partial<CreateMovementInput>;
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     headers: { "Content-Type": "application/json" },
@@ -98,6 +100,21 @@ export function deleteAccount(id: string): Promise<void> {
 
 export function listMovements(accountId: string): Promise<Movement[]> {
   return request<Movement[]>(`/accounts/${accountId}/movements`);
+}
+
+export function getMovement(accountId: string, id: string): Promise<Movement> {
+  return request<Movement>(`/accounts/${accountId}/movements/${id}`);
+}
+
+export function updateMovement(accountId: string, id: string, input: UpdateMovementInput): Promise<void> {
+  return request<void>(`/accounts/${accountId}/movements/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteMovement(accountId: string, id: string): Promise<void> {
+  return request<void>(`/accounts/${accountId}/movements/${id}`, { method: "DELETE" });
 }
 
 export function createMovement(accountId: string, input: CreateMovementInput): Promise<Movement> {
