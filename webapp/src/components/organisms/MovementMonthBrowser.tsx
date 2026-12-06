@@ -1,9 +1,11 @@
 import { createSignal, For, Show } from "solid-js";
 import type { Movement, MovementMonth } from "../../api";
-import { listMovementMonths, listMovementsByMonth } from "../../api";
+import { deleteMovement, listMovementMonths, listMovementsByMonth } from "../../api";
 import { Badge } from "../atoms/Badge";
 import { EmptyState } from "../atoms/EmptyState";
 import { Loading } from "../atoms/Loading";
+import { RouterLink } from "../atoms/RouterLink";
+import { ConfirmDialog } from "../molecules/ConfirmDialog";
 import { ListRow } from "../molecules/ListRow";
 
 const monthValue = (m: MovementMonth) => `${m.year}-${m.month}`;
@@ -14,6 +16,9 @@ export function MovementMonthBrowser(props: { accountId: string }) {
   const [selected, setSelected] = createSignal<MovementMonth | null>(null);
   const [movements, setMovements] = createSignal<Movement[] | null>(null);
   const [error, setError] = createSignal<string | null>(null);
+  const [deletingId, setDeletingId] = createSignal<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = createSignal(false);
+  const [deleting, setDeleting] = createSignal(false);
 
   async function loadMovements(ym: MovementMonth) {
     setMovements(await listMovementsByMonth(props.accountId, ym.year, ym.month));
@@ -36,6 +41,33 @@ export function MovementMonthBrowser(props: { accountId: string }) {
       setError(e instanceof Error ? e.message : String(e));
     }
   })();
+
+  async function reload() {
+    const ym = selected();
+    if (ym) await loadMovements(ym);
+  }
+
+  function askDelete(m: Movement) {
+    setDeletingId(m.id);
+    setConfirmOpen(true);
+  }
+
+  async function confirmDelete() {
+    const id = deletingId();
+    if (!id) return;
+    setDeleting(true);
+    try {
+      await deleteMovement(props.accountId, id);
+      setConfirmOpen(false);
+      await reload();
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDeleting(false);
+      setDeletingId(null);
+    }
+  }
 
   async function onMonthChange(e: Event) {
     const ym = months()?.find((m) => monthValue(m) === (e.currentTarget as HTMLSelectElement).value);
@@ -81,6 +113,21 @@ export function MovementMonthBrowser(props: { accountId: string }) {
                               {m.type === "Debit" ? "-" : "+"}
                               {m.value}
                             </span>
+                            <RouterLink
+                              to={`/accounts/${props.accountId}/movements/${m.id}/edit`}
+                              class="link text-sm"
+                              ariaLabel={`Edit movement ${m.description}`}
+                            >
+                              Edit
+                            </RouterLink>
+                            <button
+                              type="button"
+                              class="link text-sm"
+                              aria-label={`Delete movement ${m.description}`}
+                              onClick={() => askDelete(m)}
+                            >
+                              Delete
+                            </button>
                           </>
                         }
                       />
@@ -92,6 +139,15 @@ export function MovementMonthBrowser(props: { accountId: string }) {
           </Show>
         )}
       </Show>
+      <ConfirmDialog
+        open={confirmOpen()}
+        title="Delete movement"
+        message="Delete this movement? This cannot be undone."
+        confirmLabel="Confirm"
+        busy={deleting()}
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }

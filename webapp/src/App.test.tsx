@@ -15,7 +15,10 @@ vi.mock("./api", async (importOriginal) => {
     updateAccount: vi.fn(),
     deleteAccount: vi.fn(),
     listMovements: vi.fn(),
+    getMovement: vi.fn(),
     createMovement: vi.fn(),
+    updateMovement: vi.fn(),
+    deleteMovement: vi.fn(),
     listMovementMonths: vi.fn(),
     listMovementsByMonth: vi.fn(),
     listInvestments: vi.fn(),
@@ -75,7 +78,10 @@ beforeEach(() => {
   vi.mocked(api.updateAccount).mockResolvedValue(undefined);
   vi.mocked(api.deleteAccount).mockResolvedValue(undefined);
   vi.mocked(api.listMovements).mockResolvedValue(movements);
+  vi.mocked(api.getMovement).mockResolvedValue(movements[0]);
   vi.mocked(api.createMovement).mockResolvedValue(movements[0]);
+  vi.mocked(api.updateMovement).mockResolvedValue(undefined);
+  vi.mocked(api.deleteMovement).mockResolvedValue(undefined);
   vi.mocked(api.listMovementMonths).mockResolvedValue([{ year: 2024, month: 1 }]);
   vi.mocked(api.listMovementsByMonth).mockResolvedValue(movements);
   vi.mocked(api.listInvestments).mockResolvedValue([investment]);
@@ -126,7 +132,7 @@ describe("routing", () => {
 
   it("navigates from account detail to the edit page, updates, and returns", async () => {
     renderAt("/accounts/1");
-    fireEvent.click(await screen.findByRole("link", { name: /edit/i }));
+    fireEvent.click(await screen.findByRole("link", { name: "Edit" }));
 
     const nameInput = await screen.findByLabelText(/name/i);
     fireEvent.input(nameInput, { target: { value: "Renamed Bank" } });
@@ -142,7 +148,7 @@ describe("routing", () => {
 
   it("deletes the account after confirming in the modal and returns to the list", async () => {
     renderAt("/accounts/1");
-    fireEvent.click(await screen.findByRole("button", { name: /delete/i }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
 
     // confirmation modal appears; nothing deleted yet
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
@@ -158,7 +164,7 @@ describe("routing", () => {
 
   it("cancelling the delete modal does not delete the account", async () => {
     renderAt("/accounts/1");
-    fireEvent.click(await screen.findByRole("button", { name: /delete/i }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
 
     fireEvent.click(await screen.findByRole("button", { name: /cancel/i }));
 
@@ -188,6 +194,41 @@ describe("routing", () => {
     await waitFor(() => expect(api.createMovement).toHaveBeenCalledWith("1", { description: "Groceries", value: "25.99", type: "Credit" }));
     // back on the detail page, the month browser reloads
     await waitFor(() => expect(api.listMovementMonths).toHaveBeenCalledTimes(2));
+  });
+
+  it("edits a movement from the month browser and returns to the detail page", async () => {
+    renderAt("/accounts/1");
+    fireEvent.click(await screen.findByRole("link", { name: /edit movement/i }));
+
+    await waitFor(() => expect(api.getMovement).toHaveBeenCalledWith("1", "1"));
+    const descInput = await screen.findByLabelText(/description/i);
+    fireEvent.input(descInput, { target: { value: "Groceries" } });
+    await tick();
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() =>
+      expect(api.updateMovement).toHaveBeenCalledWith("1", "1", {
+        description: "Groceries",
+        value: "1000.00",
+        type: "Credit",
+      }),
+    );
+    // back on the detail page, the month browser reloads
+    await waitFor(() => expect(api.listMovementMonths).toHaveBeenCalledTimes(2));
+  });
+
+  it("deletes a movement after confirming in the modal and reloads the month", async () => {
+    renderAt("/accounts/1");
+    fireEvent.click(await screen.findByRole("button", { name: /delete movement/i }));
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(api.deleteMovement).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /confirm/i }));
+
+    await waitFor(() => expect(api.deleteMovement).toHaveBeenCalledWith("1", "1"));
+    // the month's movements are reloaded after the delete
+    await waitFor(() => expect(api.listMovementsByMonth).toHaveBeenCalledTimes(2));
   });
 
   it("account detail page also lists investments", async () => {
