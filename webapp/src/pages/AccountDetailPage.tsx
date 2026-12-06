@@ -1,21 +1,25 @@
 import { createSignal, For, Show } from "solid-js";
-import { useParams } from "@solidjs/router";
+import { useNavigate, useParams } from "@solidjs/router";
 import type { Account, AccountBalance, Investment } from "../api";
-import { getAccount, getAccountBalance, listInvestments } from "../api";
+import { deleteAccount, getAccount, getAccountBalance, listInvestments } from "../api";
 import { RouterLink } from "../components/atoms/RouterLink";
 import { Badge } from "../components/atoms/Badge";
 import { EmptyState } from "../components/atoms/EmptyState";
 import { Loading } from "../components/atoms/Loading";
+import { ConfirmDialog } from "../components/molecules/ConfirmDialog";
 import { ListRow } from "../components/molecules/ListRow";
 import { PageHeader } from "../components/molecules/PageHeader";
 import { MovementMonthBrowser } from "../components/organisms/MovementMonthBrowser";
 
 export default function AccountDetailPage() {
   const params = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [account, setAccount] = createSignal<Account | null>(null);
   const [balance, setBalance] = createSignal<AccountBalance | null>(null);
   const [investments, setInvestments] = createSignal<Investment[] | null>(null);
   const [error, setError] = createSignal<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = createSignal(false);
+  const [deleting, setDeleting] = createSignal(false);
 
   // the component body runs once on mount
   void (async () => {
@@ -32,6 +36,20 @@ export default function AccountDetailPage() {
     }
   })();
 
+  async function confirmDelete() {
+    const id = params.id;
+    if (!id) return;
+    setDeleting(true);
+    try {
+      await deleteAccount(id);
+      navigate("/");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setDeleting(false);
+      setConfirmOpen(false);
+    }
+  }
+
   return (
     <div>
       <PageHeader
@@ -39,11 +57,26 @@ export default function AccountDetailPage() {
         action={{ to: `/accounts/${params.id}/movements/new`, label: "Add movement" }}
       />
       <Show when={account()}>
-        <div class="flex gap-2 mb-4">
+        <div class="flex gap-2 mb-4 items-center">
           <Badge>{account()!.type}</Badge>
           <Badge tone="purple">{account()!.currency}</Badge>
+          <RouterLink to={`/accounts/${params.id}/edit`} class="btn-secondary ml-auto">
+            Edit
+          </RouterLink>
+          <button type="button" class="btn-danger" onClick={() => setConfirmOpen(true)}>
+            Delete
+          </button>
         </div>
       </Show>
+      <ConfirmDialog
+        open={confirmOpen()}
+        title="Delete account"
+        message={`Delete ${account()?.name ?? "this account"}? This cannot be undone.`}
+        confirmLabel="Confirm"
+        busy={deleting()}
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
       <Show when={balance()}>
         {(b) => (
           <div class="mb-4">

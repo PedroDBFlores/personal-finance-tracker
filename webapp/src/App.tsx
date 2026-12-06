@@ -3,6 +3,7 @@ import type { RouteDefinition } from "@solidjs/router";
 import { NavBar } from "./components/molecules/NavBar";
 import AccountsPage from "./pages/AccountsPage";
 import NewAccountPage from "./pages/NewAccountPage";
+import EditAccountPage from "./pages/EditAccountPage";
 import AccountDetailPage from "./pages/AccountDetailPage";
 import NewMovementPage from "./pages/NewMovementPage";
 import NewInvestmentPage from "./pages/NewInvestmentPage";
@@ -15,6 +16,7 @@ export const routes: RouteDefinition[] = [
   { path: "/", component: AccountsPage },
   { path: "/accounts/new", component: NewAccountPage },
   { path: "/accounts/:id", component: AccountDetailPage },
+  { path: "/accounts/:id/edit", component: EditAccountPage },
   { path: "/accounts/:id/movements/new", component: NewMovementPage },
   { path: "/accounts/:id/investments/new", component: NewInvestmentPage },
   { path: "/accounts/:id/investments/:investmentId", component: InvestmentDetailPage },
