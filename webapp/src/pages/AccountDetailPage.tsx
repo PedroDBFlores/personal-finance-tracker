@@ -10,6 +10,7 @@ import { Loading } from "../components/atoms/Loading";
 import { ConfirmDialog } from "../components/molecules/ConfirmDialog";
 import { ListRow } from "../components/molecules/ListRow";
 import { PageHeader } from "../components/molecules/PageHeader";
+import { MonthlySpendingSummary } from "../components/organisms/MonthlySpendingSummary";
 import { MovementMonthBrowser } from "../components/organisms/MovementMonthBrowser";
 
 export default function AccountDetailPage() {
@@ -106,6 +107,7 @@ export default function AccountDetailPage() {
             Export CSV
           </button>
         </div>
+        <MonthlySpendingSummary accountId={params.id} />
         <MovementMonthBrowser accountId={params.id} />
         <RouterLink to="/" class="link-muted self-start">
           Back to accounts
