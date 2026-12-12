@@ -2,8 +2,7 @@ package account_test
 
 import (
 	"context"
-	"log/slog"
-	"os"
+	"go.uber.org/zap"
 	"testing"
 	"time"
 
@@ -16,7 +15,7 @@ import (
 )
 
 func TestCreateAccountUseCase(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 	dto := dtos.NewCreateAccountDto(
 		"Bank A",
@@ -58,7 +57,7 @@ func TestCreateAccountUseCase(t *testing.T) {
 }
 
 func TestCreateAccountUseCaseValidation(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 
 	t.Run("returns a ValidationError for an unsupported account type", func(t *testing.T) {

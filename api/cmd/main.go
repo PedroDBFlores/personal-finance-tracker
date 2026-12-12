@@ -1,8 +1,6 @@
 package main
 
 import (
-	"fmt"
-	"log/slog"
 	"net/http"
 	"os"
 
@@ -12,26 +10,27 @@ import (
 	"github.com/pedrodbflores/personal-finance-tracker/usecases/investment"
 	"github.com/pedrodbflores/personal-finance-tracker/usecases/investmenttransaction"
 	"github.com/pedrodbflores/personal-finance-tracker/usecases/movement"
+	"go.uber.org/zap"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
 
 func main() {
+	logger := zap.Must(zap.NewDevelopment())
 	dbPath, ok := os.LookupEnv("DB_PATH")
 	if !ok {
 		dbPath = "tracker.db"
 	}
 	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "failed to open database: %v\n", err)
+		logger.Fatal("failed to open database", zap.Error(err))
 		os.Exit(1)
 	}
 	if err := db.AutoMigrate(&database.Account{}, &database.Movement{}, &database.Investment{}, &database.InvestmentTransaction{}); err != nil {
-		fmt.Fprintf(os.Stderr, "failed to migrate database: %v\n", err)
+		logger.Fatal("failed to migrate database", zap.Error(err))
 		os.Exit(1)
 	}
 
-	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	accountRepo := database.NewAccountRepository(db)
 	movementRepo := database.NewMovementRepository(db)
 	investmentRepo := database.NewInvestmentRepository(db)
@@ -70,9 +69,8 @@ func main() {
 	investmentTransactionHandler := rest.NewInvestmentTransactionHandler(&createInvestmentTransaction, &getInvestmentTransaction, &listInvestmentTransactions, &updateInvestmentTransaction, &deleteInvestmentTransaction, logger)
 
 	addr := ":8080"
-	fmt.Fprintf(os.Stderr, "listening on %s\n", addr)
+	logger.Info("Server is listening", zap.String("port", addr))
 	if err := http.ListenAndServe(addr, rest.NewRouter(accountHandler, movementHandler, investmentHandler, investmentTransactionHandler)); err != nil {
-		fmt.Fprintf(os.Stderr, "server error: %v\n", err)
-		os.Exit(1)
+		logger.Fatal("Server error", zap.Error(err))
 	}
 }

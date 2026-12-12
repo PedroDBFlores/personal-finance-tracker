@@ -2,8 +2,7 @@ package movement_test
 
 import (
 	"context"
-	"log/slog"
-	"os"
+	"go.uber.org/zap"
 	"testing"
 	"time"
 
@@ -16,13 +15,14 @@ import (
 )
 
 func TestGetMovementUseCase(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 	accountId := domain.NewId()
 
 	t.Run("gets a movement by id", func(t *testing.T) {
 		getter := usecasesfakes.FakeMovementGetter{}
-		mov, err := domain.NewMovement(accountId, "Groceries", domain.Money(2599), domain.MovementTypeDebit, time.Now()); require.NoError(t, err)
+		mov, err := domain.NewMovement(accountId, "Groceries", domain.Money(2599), domain.MovementTypeDebit, time.Now())
+		require.NoError(t, err)
 		mov.Id = domain.NewId()
 		getter.GetReturns(&mov, nil)
 		useCase := movement.NewGetMovementUseCase(&getter, logger)

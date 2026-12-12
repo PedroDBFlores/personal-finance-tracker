@@ -2,8 +2,7 @@ package account_test
 
 import (
 	"context"
-	"log/slog"
-	"os"
+	"go.uber.org/zap"
 	"testing"
 	"time"
 
@@ -16,12 +15,13 @@ import (
 )
 
 func TestGetAccountUseCase(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 
 	t.Run("gets an account by it's id", func(t *testing.T) {
 		accountGetter := usecasesfakes.FakeAccountGetter{}
-		acc, err := domain.NewAccount(domain.NewId(), "Bank Bank", domain.AccountTypeBank, domain.CurrencyEUR, time.Now()); require.NoError(t, err)
+		acc, err := domain.NewAccount(domain.NewId(), "Bank Bank", domain.AccountTypeBank, domain.CurrencyEUR, time.Now())
+		require.NoError(t, err)
 		dto := dtos.NewAccountDto(acc)
 		accountGetter.GetReturns(&acc, nil)
 		useCase := account.NewGetAccountUseCase(&accountGetter, logger)

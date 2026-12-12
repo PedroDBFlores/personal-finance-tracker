@@ -3,8 +3,7 @@ package account_test
 import (
 	"context"
 	"errors"
-	"log/slog"
-	"os"
+	"go.uber.org/zap"
 	"testing"
 	"time"
 
@@ -16,7 +15,7 @@ import (
 )
 
 func TestListAccountsUseCase(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 
 	t.Run("returns a list of accounts", func(t *testing.T) {

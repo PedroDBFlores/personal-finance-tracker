@@ -4,10 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
+
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/app_errors"
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
@@ -99,10 +100,10 @@ type AccountHandler struct {
 	update  accountUpdater
 	del     accountDeleter
 	balance accountBalanceGetter
-	logger  *slog.Logger
+	logger  *zap.Logger
 }
 
-func NewAccountHandler(create accountCreator, get accountGetter, list accountLister, update accountUpdater, del accountDeleter, balance accountBalanceGetter, logger *slog.Logger) *AccountHandler {
+func NewAccountHandler(create accountCreator, get accountGetter, list accountLister, update accountUpdater, del accountDeleter, balance accountBalanceGetter, logger *zap.Logger) *AccountHandler {
 	return &AccountHandler{create, get, list, update, del, balance, logger}
 }
 
@@ -250,13 +251,11 @@ func writeError(w http.ResponseWriter, status int, msg string) {
 }
 
 func writeUsecaseError(w http.ResponseWriter, err error) {
-	var notFound app_errors.ResourceNotFoundError
-	if errors.As(err, &notFound) {
+	if notFound, ok := errors.AsType[app_errors.ResourceNotFoundError](err); ok {
 		writeError(w, http.StatusNotFound, notFound.Error())
 		return
 	}
-	var validation domain.ValidationError
-	if errors.As(err, &validation) {
+	if validation, ok := errors.AsType[domain.ValidationError](err); ok {
 		writeError(w, http.StatusBadRequest, validation.Error())
 		return
 	}

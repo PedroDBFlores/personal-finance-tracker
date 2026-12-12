@@ -2,7 +2,7 @@ package account
 
 import (
 	"context"
-	"log/slog"
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/dtos"
@@ -11,10 +11,10 @@ import (
 
 type CreateAccountUseCase struct {
 	creator usecases.AccountCreator
-	logger  *slog.Logger
+	logger  *zap.Logger
 }
 
-func NewCreateAccountUseCase(creator usecases.AccountCreator, logger *slog.Logger) CreateAccountUseCase {
+func NewCreateAccountUseCase(creator usecases.AccountCreator, logger *zap.Logger) CreateAccountUseCase {
 	return CreateAccountUseCase{creator, logger}
 }
 
@@ -23,6 +23,6 @@ func (u *CreateAccountUseCase) Execute(ctx context.Context, dto dtos.CreateAccou
 	if err != nil {
 		return nil, err
 	}
-	u.logger.DebugContext(ctx, "calling account creator", slog.Any("account", account))
+	u.logger.Debug("calling account creator", zap.Any("account", account))
 	return u.creator.Create(ctx, account)
 }

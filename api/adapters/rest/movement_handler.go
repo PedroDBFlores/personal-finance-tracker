@@ -3,7 +3,7 @@ package rest
 import (
 	"context"
 	"encoding/json"
-	"log/slog"
+	"go.uber.org/zap"
 	"net/http"
 	"time"
 
@@ -83,17 +83,17 @@ type movementMonthResponse struct {
 // --- handler ---
 
 type MovementHandler struct {
-	create   movementCreator
-	get      movementGetter
-	list     movementLister
-	months   movementMonthLister
-	byMonth  movementByMonthLister
-	update   movementUpdater
-	del      movementDeleter
-	logger   *slog.Logger
+	create  movementCreator
+	get     movementGetter
+	list    movementLister
+	months  movementMonthLister
+	byMonth movementByMonthLister
+	update  movementUpdater
+	del     movementDeleter
+	logger  *zap.Logger
 }
 
-func NewMovementHandler(create movementCreator, get movementGetter, list movementLister, months movementMonthLister, byMonth movementByMonthLister, update movementUpdater, del movementDeleter, logger *slog.Logger) *MovementHandler {
+func NewMovementHandler(create movementCreator, get movementGetter, list movementLister, months movementMonthLister, byMonth movementByMonthLister, update movementUpdater, del movementDeleter, logger *zap.Logger) *MovementHandler {
 	return &MovementHandler{create, get, list, months, byMonth, update, del, logger}
 }
 

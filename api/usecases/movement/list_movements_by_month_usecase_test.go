@@ -3,8 +3,7 @@ package movement_test
 import (
 	"context"
 	"errors"
-	"log/slog"
-	"os"
+	"go.uber.org/zap"
 	"testing"
 	"time"
 
@@ -17,7 +16,7 @@ import (
 )
 
 func TestListMovementsByMonthUseCase(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 	now := time.Date(2025, 1, 15, 12, 0, 0, 0, time.UTC)
 
@@ -25,9 +24,11 @@ func TestListMovementsByMonthUseCase(t *testing.T) {
 		accountGetter := &usecasesfakes.FakeAccountGetter{}
 		byMonthLister := &usecasesfakes.FakeMovementByMonthLister{}
 
-		acc, err := domain.NewAccount(1, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, now); require.NoError(t, err)
+		acc, err := domain.NewAccount(1, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, now)
+		require.NoError(t, err)
 		accountGetter.GetReturns(&acc, nil)
-		mov, err := domain.NewMovement(1, "Salary", domain.Money(100000), domain.MovementTypeCredit, now); require.NoError(t, err)
+		mov, err := domain.NewMovement(1, "Salary", domain.Money(100000), domain.MovementTypeCredit, now)
+		require.NoError(t, err)
 		mov.Id = 7
 		byMonthLister.ListByMonthReturns([]domain.Movement{mov}, nil)
 
@@ -63,7 +64,8 @@ func TestListMovementsByMonthUseCase(t *testing.T) {
 		accountGetter := &usecasesfakes.FakeAccountGetter{}
 		byMonthLister := &usecasesfakes.FakeMovementByMonthLister{}
 
-		acc, err := domain.NewAccount(1, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, now); require.NoError(t, err)
+		acc, err := domain.NewAccount(1, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, now)
+		require.NoError(t, err)
 		accountGetter.GetReturns(&acc, nil)
 		byMonthLister.ListByMonthReturns(nil, errors.New("db down"))
 

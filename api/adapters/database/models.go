@@ -44,7 +44,7 @@ type Investment struct {
 
 type InvestmentTransaction struct {
 	gorm.Model
-	InvestmentId uint                            `gorm:"not null;index"`
+	InvestmentId uint                             `gorm:"not null;index"`
 	Type         domain.InvestmentTransactionType `gorm:"not null;type:varchar(64)"`
 	Amount       domain.Money                     `gorm:"not null"`
 	Quantity     domain.Money                     `gorm:"not null"`
@@ -54,7 +54,7 @@ type InvestmentTransaction struct {
 }
 
 // Scan scan value into Jsonb, implements sql.Scanner interface
-func (j *DbAccountType) Scan(value interface{}) error {
+func (j *DbAccountType) Scan(value any) error {
 	bytes, ok := value.(string)
 	if !ok {
 		return errors.New("oops")

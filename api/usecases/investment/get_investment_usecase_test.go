@@ -2,8 +2,7 @@ package investment_test
 
 import (
 	"context"
-	"log/slog"
-	"os"
+	"go.uber.org/zap"
 	"testing"
 	"time"
 
@@ -15,13 +14,14 @@ import (
 )
 
 func TestGetInvestmentUseCase(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 	accountId := domain.NewId()
 	investmentId := domain.NewId()
 
 	sampleInvestment := func() domain.Investment {
-		inv, err := domain.NewInvestment(investmentId, accountId, "Vanguard ETF", domain.ETF, domain.CurrencyUSD, time.Now(), nil); require.NoError(t, err)
+		inv, err := domain.NewInvestment(investmentId, accountId, "Vanguard ETF", domain.ETF, domain.CurrencyUSD, time.Now(), nil)
+		require.NoError(t, err)
 		return inv
 	}
 
@@ -30,7 +30,8 @@ func TestGetInvestmentUseCase(t *testing.T) {
 		txLister := usecasesfakes.FakeInvestmentTransactionLister{}
 		inv := sampleInvestment()
 		getter.GetReturns(&inv, nil)
-		buy, err := domain.NewInvestmentTransaction(domain.NewId(), investmentId, domain.Buy, 0, domain.Money(1000), domain.Money(10000), time.Now(), "Buy"); require.NoError(t, err)
+		buy, err := domain.NewInvestmentTransaction(domain.NewId(), investmentId, domain.Buy, 0, domain.Money(1000), domain.Money(10000), time.Now(), "Buy")
+		require.NoError(t, err)
 		txLister.ListReturns([]domain.InvestmentTransaction{buy}, nil)
 		useCase := investment.NewGetInvestmentUseCase(&getter, &txLister, logger)
 

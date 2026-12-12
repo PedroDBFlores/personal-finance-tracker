@@ -2,8 +2,7 @@ package movement_test
 
 import (
 	"context"
-	"log/slog"
-	"os"
+	"go.uber.org/zap"
 	"testing"
 	"time"
 
@@ -16,15 +15,25 @@ import (
 )
 
 func TestListMovementsUseCase(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 	accountId := domain.NewId()
 
 	t.Run("lists movements of an account", func(t *testing.T) {
 		lister := usecasesfakes.FakeMovementLister{}
 		movements := []domain.Movement{
-			func() domain.Movement { m, err := domain.NewMovement(accountId, "Salary", domain.Money(100000), domain.MovementTypeCredit, time.Now()); require.NoError(t, err); m.Id = 1; return m }(),
-			func() domain.Movement { m, err := domain.NewMovement(accountId, "Groceries", domain.Money(2599), domain.MovementTypeDebit, time.Now()); require.NoError(t, err); m.Id = 2; return m }(),
+			func() domain.Movement {
+				m, err := domain.NewMovement(accountId, "Salary", domain.Money(100000), domain.MovementTypeCredit, time.Now())
+				require.NoError(t, err)
+				m.Id = 1
+				return m
+			}(),
+			func() domain.Movement {
+				m, err := domain.NewMovement(accountId, "Groceries", domain.Money(2599), domain.MovementTypeDebit, time.Now())
+				require.NoError(t, err)
+				m.Id = 2
+				return m
+			}(),
 		}
 		lister.ListReturns(movements, nil)
 		useCase := movement.NewListMovementsUseCase(&lister, logger)

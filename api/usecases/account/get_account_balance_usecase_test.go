@@ -3,8 +3,7 @@ package account_test
 import (
 	"context"
 	"errors"
-	"log/slog"
-	"os"
+	"go.uber.org/zap"
 	"testing"
 	"time"
 
@@ -23,7 +22,7 @@ func mustMoney(t *testing.T, s string) domain.Money {
 }
 
 func TestGetAccountBalanceUseCase(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 	now := time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)
 
@@ -33,7 +32,8 @@ func TestGetAccountBalanceUseCase(t *testing.T) {
 		investmentLister := &usecasesfakes.FakeInvestmentLister{}
 		txLister := &usecasesfakes.FakeInvestmentTransactionLister{}
 
-		acc, err := domain.NewAccount(1, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, now); require.NoError(t, err)
+		acc, err := domain.NewAccount(1, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, now)
+		require.NoError(t, err)
 		accountGetter.GetReturns(&acc, nil)
 
 		salary, err := domain.NewMovement(1, "Salary", mustMoney(t, "1000.00"), domain.MovementTypeCredit, now)
@@ -91,7 +91,8 @@ func TestGetAccountBalanceUseCase(t *testing.T) {
 		investmentLister := &usecasesfakes.FakeInvestmentLister{}
 		txLister := &usecasesfakes.FakeInvestmentTransactionLister{}
 
-		acc, err := domain.NewAccount(1, "Empty", domain.AccountTypeBank, domain.CurrencyUSD, now); require.NoError(t, err)
+		acc, err := domain.NewAccount(1, "Empty", domain.AccountTypeBank, domain.CurrencyUSD, now)
+		require.NoError(t, err)
 		accountGetter.GetReturns(&acc, nil)
 		movementLister.ListReturns([]domain.Movement{}, nil)
 		investmentLister.ListReturns([]domain.Investment{}, nil)
@@ -129,7 +130,8 @@ func TestGetAccountBalanceUseCase(t *testing.T) {
 		investmentLister := &usecasesfakes.FakeInvestmentLister{}
 		txLister := &usecasesfakes.FakeInvestmentTransactionLister{}
 
-		acc, err := domain.NewAccount(1, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, now); require.NoError(t, err)
+		acc, err := domain.NewAccount(1, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, now)
+		require.NoError(t, err)
 		accountGetter.GetReturns(&acc, nil)
 		movementLister.ListReturns(nil, errors.New("db down"))
 

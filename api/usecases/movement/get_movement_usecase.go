@@ -2,7 +2,7 @@ package movement
 
 import (
 	"context"
-	"log/slog"
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/dtos"
@@ -11,10 +11,10 @@ import (
 
 type GetMovementUseCase struct {
 	getter usecases.MovementGetter
-	logger *slog.Logger
+	logger *zap.Logger
 }
 
-func NewGetMovementUseCase(getter usecases.MovementGetter, logger *slog.Logger) GetMovementUseCase {
+func NewGetMovementUseCase(getter usecases.MovementGetter, logger *zap.Logger) GetMovementUseCase {
 	return GetMovementUseCase{getter, logger}
 }
 

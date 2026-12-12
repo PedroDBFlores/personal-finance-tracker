@@ -2,8 +2,7 @@ package movement_test
 
 import (
 	"context"
-	"log/slog"
-	"os"
+	"go.uber.org/zap"
 	"testing"
 	"time"
 
@@ -16,7 +15,7 @@ import (
 )
 
 func TestCreateMovementUseCase(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 	accountId := domain.NewId()
 	dto := dtos.NewCreateMovementDto("Salary", domain.Money(100000), domain.MovementTypeCredit, time.Now())

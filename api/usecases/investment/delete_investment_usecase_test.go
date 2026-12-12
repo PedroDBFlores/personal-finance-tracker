@@ -2,8 +2,7 @@ package investment_test
 
 import (
 	"context"
-	"log/slog"
-	"os"
+	"go.uber.org/zap"
 	"testing"
 
 	"github.com/pedrodbflores/personal-finance-tracker/app_errors"
@@ -14,7 +13,7 @@ import (
 )
 
 func TestDeleteInvestmentUseCase(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 	accountId := domain.NewId()
 	investmentId := domain.NewId()
