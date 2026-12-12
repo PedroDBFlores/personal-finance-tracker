@@ -2,7 +2,7 @@ package account
 
 import (
 	"context"
-	"log/slog"
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/dtos"
@@ -14,10 +14,10 @@ type GetAccountBalanceUseCase struct {
 	movementLister   usecases.MovementLister
 	investmentLister usecases.InvestmentLister
 	txLister         usecases.InvestmentTransactionLister
-	logger           *slog.Logger
+	logger           *zap.Logger
 }
 
-func NewGetAccountBalanceUseCase(accountGetter usecases.AccountGetter, movementLister usecases.MovementLister, investmentLister usecases.InvestmentLister, txLister usecases.InvestmentTransactionLister, logger *slog.Logger) GetAccountBalanceUseCase {
+func NewGetAccountBalanceUseCase(accountGetter usecases.AccountGetter, movementLister usecases.MovementLister, investmentLister usecases.InvestmentLister, txLister usecases.InvestmentTransactionLister, logger *zap.Logger) GetAccountBalanceUseCase {
 	return GetAccountBalanceUseCase{accountGetter, movementLister, investmentLister, txLister, logger}
 }
 
@@ -27,7 +27,7 @@ func (u *GetAccountBalanceUseCase) Execute(ctx context.Context, accountId domain
 		return nil, err
 	}
 
-	u.logger.DebugContext(ctx, "listing movements for balance", slog.Any("accountId", accountId))
+	u.logger.Debug("listing movements for balance", zap.Any("accountId", accountId))
 	movements, err := u.movementLister.List(ctx, accountId)
 	if err != nil {
 		return nil, err
@@ -41,7 +41,7 @@ func (u *GetAccountBalanceUseCase) Execute(ctx context.Context, accountId domain
 		}
 	}
 
-	u.logger.DebugContext(ctx, "listing investments for balance", slog.Any("accountId", accountId))
+	u.logger.Debug("listing investments for balance", zap.Any("accountId", accountId))
 	investments, err := u.investmentLister.List(ctx, accountId)
 	if err != nil {
 		return nil, err

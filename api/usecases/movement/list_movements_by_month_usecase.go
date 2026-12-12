@@ -2,7 +2,7 @@ package movement
 
 import (
 	"context"
-	"log/slog"
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/dtos"
@@ -12,10 +12,10 @@ import (
 type ListMovementsByMonthUseCase struct {
 	accountGetter usecases.AccountGetter
 	byMonthLister usecases.MovementByMonthLister
-	logger        *slog.Logger
+	logger        *zap.Logger
 }
 
-func NewListMovementsByMonthUseCase(accountGetter usecases.AccountGetter, byMonthLister usecases.MovementByMonthLister, logger *slog.Logger) ListMovementsByMonthUseCase {
+func NewListMovementsByMonthUseCase(accountGetter usecases.AccountGetter, byMonthLister usecases.MovementByMonthLister, logger *zap.Logger) ListMovementsByMonthUseCase {
 	return ListMovementsByMonthUseCase{accountGetter, byMonthLister, logger}
 }
 
@@ -23,7 +23,7 @@ func (u *ListMovementsByMonthUseCase) Execute(ctx context.Context, accountId dom
 	if _, err := u.accountGetter.Get(ctx, accountId); err != nil {
 		return nil, err
 	}
-	u.logger.DebugContext(ctx, "listing movements by month", slog.Any("accountId", accountId), slog.Int("year", year), slog.Int("month", month))
+	u.logger.Debug("listing movements by month", zap.Any("accountId", accountId), zap.Int("year", year), zap.Int("month", month))
 	movements, err := u.byMonthLister.ListByMonth(ctx, accountId, year, month)
 	if err != nil {
 		return nil, err

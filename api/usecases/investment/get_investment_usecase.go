@@ -2,7 +2,7 @@ package investment
 
 import (
 	"context"
-	"log/slog"
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/dtos"
@@ -12,10 +12,10 @@ import (
 type GetInvestmentUseCase struct {
 	getter   usecases.InvestmentGetter
 	txLister usecases.InvestmentTransactionLister
-	logger   *slog.Logger
+	logger   *zap.Logger
 }
 
-func NewGetInvestmentUseCase(getter usecases.InvestmentGetter, txLister usecases.InvestmentTransactionLister, logger *slog.Logger) GetInvestmentUseCase {
+func NewGetInvestmentUseCase(getter usecases.InvestmentGetter, txLister usecases.InvestmentTransactionLister, logger *zap.Logger) GetInvestmentUseCase {
 	return GetInvestmentUseCase{getter, txLister, logger}
 }
 
@@ -24,7 +24,7 @@ func (u *GetInvestmentUseCase) Execute(ctx context.Context, accountId domain.Id,
 	if err != nil {
 		return nil, err
 	}
-	u.logger.DebugContext(ctx, "listing transactions to calculate current value", slog.Any("investmentId", id))
+	u.logger.Debug("listing transactions to calculate current value", zap.Any("investmentId", id))
 	transactions, err := u.txLister.List(ctx, accountId, id)
 	if err != nil {
 		return nil, err

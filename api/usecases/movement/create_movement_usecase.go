@@ -2,7 +2,7 @@ package movement
 
 import (
 	"context"
-	"log/slog"
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/dtos"
@@ -11,10 +11,10 @@ import (
 
 type CreateMovementUseCase struct {
 	creator usecases.MovementCreator
-	logger  *slog.Logger
+	logger  *zap.Logger
 }
 
-func NewCreateMovementUseCase(creator usecases.MovementCreator, logger *slog.Logger) CreateMovementUseCase {
+func NewCreateMovementUseCase(creator usecases.MovementCreator, logger *zap.Logger) CreateMovementUseCase {
 	return CreateMovementUseCase{creator, logger}
 }
 
@@ -23,6 +23,6 @@ func (u *CreateMovementUseCase) Execute(ctx context.Context, accountId domain.Id
 	if err != nil {
 		return nil, err
 	}
-	u.logger.DebugContext(ctx, "calling movement creator", slog.Any("movement", movement))
+	u.logger.Debug("calling movement creator", zap.Any("movement", movement))
 	return u.creator.Create(ctx, accountId, movement)
 }

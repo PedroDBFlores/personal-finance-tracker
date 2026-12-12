@@ -2,7 +2,7 @@ package investment
 
 import (
 	"context"
-	"log/slog"
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/usecases"
@@ -10,14 +10,14 @@ import (
 
 type UpdateInvestmentUseCase struct {
 	updater usecases.InvestmentUpdater
-	logger  *slog.Logger
+	logger  *zap.Logger
 }
 
-func NewUpdateInvestmentUseCase(updater usecases.InvestmentUpdater, logger *slog.Logger) UpdateInvestmentUseCase {
+func NewUpdateInvestmentUseCase(updater usecases.InvestmentUpdater, logger *zap.Logger) UpdateInvestmentUseCase {
 	return UpdateInvestmentUseCase{updater, logger}
 }
 
 func (u *UpdateInvestmentUseCase) Execute(ctx context.Context, accountId domain.Id, id domain.Id, update domain.InvestmentPatch) error {
-	u.logger.DebugContext(ctx, "updating investment", slog.Any("accountId", accountId), slog.Any("id", id), slog.Any("update", update))
+	u.logger.Debug("updating investment", zap.Any("accountId", accountId), zap.Any("id", id), zap.Any("update", update))
 	return u.updater.Update(ctx, accountId, id, update)
 }

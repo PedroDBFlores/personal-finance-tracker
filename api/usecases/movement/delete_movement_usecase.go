@@ -2,7 +2,7 @@ package movement
 
 import (
 	"context"
-	"log/slog"
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/usecases"
@@ -10,14 +10,14 @@ import (
 
 type DeleteMovementUseCase struct {
 	deleter usecases.MovementDeleter
-	logger  *slog.Logger
+	logger  *zap.Logger
 }
 
-func NewDeleteMovementUseCase(deleter usecases.MovementDeleter, logger *slog.Logger) DeleteMovementUseCase {
+func NewDeleteMovementUseCase(deleter usecases.MovementDeleter, logger *zap.Logger) DeleteMovementUseCase {
 	return DeleteMovementUseCase{deleter, logger}
 }
 
 func (u *DeleteMovementUseCase) Execute(ctx context.Context, accountId, id domain.Id) error {
-	u.logger.DebugContext(ctx, "deleting movement", slog.Any("accountId", accountId), slog.Any("id", id))
+	u.logger.Debug("deleting movement", zap.Any("accountId", accountId), zap.Any("id", id))
 	return u.deleter.Delete(ctx, accountId, id)
 }

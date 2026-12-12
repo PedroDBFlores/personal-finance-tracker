@@ -2,7 +2,7 @@ package account
 
 import (
 	"context"
-	"log/slog"
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/usecases"
@@ -10,14 +10,14 @@ import (
 
 type DeleteAccountUseCase struct {
 	deleter usecases.AccountDeleter
-	logger  *slog.Logger
+	logger  *zap.Logger
 }
 
-func NewDeleteAccountUseCase(deleter usecases.AccountDeleter, logger *slog.Logger) DeleteAccountUseCase {
+func NewDeleteAccountUseCase(deleter usecases.AccountDeleter, logger *zap.Logger) DeleteAccountUseCase {
 	return DeleteAccountUseCase{deleter, logger}
 }
 
 func (u *DeleteAccountUseCase) Execute(ctx context.Context, id domain.Id) error {
-	u.logger.DebugContext(ctx, "calling account deleter", slog.Any("id", id))
+	u.logger.Debug("calling account deleter", zap.Any("id", id))
 	return u.deleter.Delete(ctx, id)
 }

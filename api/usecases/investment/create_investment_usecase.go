@@ -2,7 +2,7 @@ package investment
 
 import (
 	"context"
-	"log/slog"
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/dtos"
@@ -11,10 +11,10 @@ import (
 
 type CreateInvestmentUseCase struct {
 	creator usecases.InvestmentCreator
-	logger  *slog.Logger
+	logger  *zap.Logger
 }
 
-func NewCreateInvestmentUseCase(creator usecases.InvestmentCreator, logger *slog.Logger) CreateInvestmentUseCase {
+func NewCreateInvestmentUseCase(creator usecases.InvestmentCreator, logger *zap.Logger) CreateInvestmentUseCase {
 	return CreateInvestmentUseCase{creator, logger}
 }
 
@@ -23,6 +23,6 @@ func (u *CreateInvestmentUseCase) Execute(ctx context.Context, accountId domain.
 	if err != nil {
 		return nil, err
 	}
-	u.logger.DebugContext(ctx, "calling investment creator", slog.Any("investment", investment))
+	u.logger.Debug("calling investment creator", zap.Any("investment", investment))
 	return u.creator.Create(ctx, accountId, investment)
 }

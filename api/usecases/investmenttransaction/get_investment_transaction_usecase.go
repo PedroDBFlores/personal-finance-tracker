@@ -2,7 +2,7 @@ package investmenttransaction
 
 import (
 	"context"
-	"log/slog"
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/dtos"
@@ -11,10 +11,10 @@ import (
 
 type GetInvestmentTransactionUseCase struct {
 	getter usecases.InvestmentTransactionGetter
-	logger *slog.Logger
+	logger *zap.Logger
 }
 
-func NewGetInvestmentTransactionUseCase(getter usecases.InvestmentTransactionGetter, logger *slog.Logger) GetInvestmentTransactionUseCase {
+func NewGetInvestmentTransactionUseCase(getter usecases.InvestmentTransactionGetter, logger *zap.Logger) GetInvestmentTransactionUseCase {
 	return GetInvestmentTransactionUseCase{getter, logger}
 }
 

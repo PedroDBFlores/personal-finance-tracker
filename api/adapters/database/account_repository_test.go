@@ -2,8 +2,7 @@ package database_test
 
 import (
 	"context"
-	"log/slog"
-	"os"
+	"go.uber.org/zap"
 	"testing"
 	"time"
 
@@ -16,7 +15,7 @@ import (
 func ptr[T any](v T) *T { return &v }
 
 func TestAccountRepository(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 	t.Run("it creates a new account", func(t *testing.T) {
 		db, err := getInMemoryDatabase(t, logger)

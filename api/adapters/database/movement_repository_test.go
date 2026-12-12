@@ -3,8 +3,7 @@ package database_test
 import (
 	"context"
 	"fmt"
-	"log/slog"
-	"os"
+	"go.uber.org/zap"
 	"testing"
 	"time"
 
@@ -16,7 +15,7 @@ import (
 )
 
 func TestMovementRepository(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 	baseAccount := domain.Account{
 		Name:      "Test Account",
@@ -100,7 +99,8 @@ func TestMovementRepository(t *testing.T) {
 			accountId, err := accRepo.Create(ctx, baseAccount)
 			require.NoError(t, err)
 			repo := database.NewMovementRepository(db)
-			movement, err := domain.NewMovement(*accountId, "Test Movement", domain.Money(1000), domain.MovementTypeDebit, time.Now()); require.NoError(t, err)
+			movement, err := domain.NewMovement(*accountId, "Test Movement", domain.Money(1000), domain.MovementTypeDebit, time.Now())
+			require.NoError(t, err)
 			id, err := repo.Create(ctx, *accountId, movement)
 			require.NoError(t, err)
 
@@ -245,7 +245,8 @@ func TestMovementRepository(t *testing.T) {
 			accountId, err := accRepo.Create(ctx, baseAccount)
 			require.NoError(t, err)
 			repo := database.NewMovementRepository(db)
-			movement, err := domain.NewMovement(*accountId, "Test Movement", domain.Money(1000), domain.MovementTypeDebit, time.Now()); require.NoError(t, err)
+			movement, err := domain.NewMovement(*accountId, "Test Movement", domain.Money(1000), domain.MovementTypeDebit, time.Now())
+			require.NoError(t, err)
 			id, err := repo.Create(ctx, *accountId, movement)
 			require.NoError(t, err)
 
@@ -261,7 +262,7 @@ func TestMovementRepository(t *testing.T) {
 }
 
 func TestMovementRepositoryMonths(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 
 	t.Run("ListMonths returns distinct year/month pairs, most recent first", func(t *testing.T) {

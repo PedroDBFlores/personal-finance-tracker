@@ -2,8 +2,7 @@ package investmenttransaction_test
 
 import (
 	"context"
-	"log/slog"
-	"os"
+	"go.uber.org/zap"
 	"testing"
 	"time"
 
@@ -15,14 +14,15 @@ import (
 )
 
 func TestListInvestmentTransactionsUseCase(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := zap.NewExample()
 	ctx := context.TODO()
 	accountId := domain.Id(7)
 	investmentId := domain.NewId()
 
 	t.Run("lists transactions of an investment", func(t *testing.T) {
 		lister := usecasesfakes.FakeInvestmentTransactionLister{}
-		tx, err := domain.NewInvestmentTransaction(domain.NewId(), investmentId, domain.Buy, 0, domain.Money(1000), domain.Money(10000), time.Now(), "Buy"); require.NoError(t, err)
+		tx, err := domain.NewInvestmentTransaction(domain.NewId(), investmentId, domain.Buy, 0, domain.Money(1000), domain.Money(10000), time.Now(), "Buy")
+		require.NoError(t, err)
 		lister.ListReturns([]domain.InvestmentTransaction{tx}, nil)
 		useCase := investmenttransaction.NewListInvestmentTransactionsUseCase(&lister, logger)
 

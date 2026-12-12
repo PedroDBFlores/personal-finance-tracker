@@ -2,7 +2,7 @@ package movement
 
 import (
 	"context"
-	"log/slog"
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/dtos"
@@ -12,10 +12,10 @@ import (
 type ListMovementMonthsUseCase struct {
 	accountGetter usecases.AccountGetter
 	monthLister   usecases.MovementMonthLister
-	logger        *slog.Logger
+	logger        *zap.Logger
 }
 
-func NewListMovementMonthsUseCase(accountGetter usecases.AccountGetter, monthLister usecases.MovementMonthLister, logger *slog.Logger) ListMovementMonthsUseCase {
+func NewListMovementMonthsUseCase(accountGetter usecases.AccountGetter, monthLister usecases.MovementMonthLister, logger *zap.Logger) ListMovementMonthsUseCase {
 	return ListMovementMonthsUseCase{accountGetter, monthLister, logger}
 }
 
@@ -23,7 +23,7 @@ func (u *ListMovementMonthsUseCase) Execute(ctx context.Context, accountId domai
 	if _, err := u.accountGetter.Get(ctx, accountId); err != nil {
 		return nil, err
 	}
-	u.logger.DebugContext(ctx, "listing movement months", slog.Any("accountId", accountId))
+	u.logger.Debug("listing movement months", zap.Any("accountId", accountId))
 	months, err := u.monthLister.ListMonths(ctx, accountId)
 	if err != nil {
 		return nil, err

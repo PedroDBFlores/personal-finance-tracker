@@ -2,7 +2,7 @@ package investmenttransaction
 
 import (
 	"context"
-	"log/slog"
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/usecases"
@@ -10,14 +10,14 @@ import (
 
 type DeleteInvestmentTransactionUseCase struct {
 	deleter usecases.InvestmentTransactionDeleter
-	logger  *slog.Logger
+	logger  *zap.Logger
 }
 
-func NewDeleteInvestmentTransactionUseCase(deleter usecases.InvestmentTransactionDeleter, logger *slog.Logger) DeleteInvestmentTransactionUseCase {
+func NewDeleteInvestmentTransactionUseCase(deleter usecases.InvestmentTransactionDeleter, logger *zap.Logger) DeleteInvestmentTransactionUseCase {
 	return DeleteInvestmentTransactionUseCase{deleter, logger}
 }
 
 func (u *DeleteInvestmentTransactionUseCase) Execute(ctx context.Context, accountId domain.Id, investmentId, id domain.Id) error {
-	u.logger.DebugContext(ctx, "deleting investment transaction", slog.Any("accountId", accountId), slog.Any("investmentId", investmentId), slog.Any("id", id))
+	u.logger.Debug("deleting investment transaction", zap.Any("accountId", accountId), zap.Any("investmentId", investmentId), zap.Any("id", id))
 	return u.deleter.Delete(ctx, accountId, investmentId, id)
 }

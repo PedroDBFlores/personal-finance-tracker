@@ -2,7 +2,7 @@ package account
 
 import (
 	"context"
-	"log/slog"
+	"go.uber.org/zap"
 
 	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/dtos"
@@ -11,10 +11,10 @@ import (
 
 type GetAccountUseCase struct {
 	getter usecases.AccountGetter
-	logger *slog.Logger
+	logger *zap.Logger
 }
 
-func NewGetAccountUseCase(getter usecases.AccountGetter, logger *slog.Logger) GetAccountUseCase {
+func NewGetAccountUseCase(getter usecases.AccountGetter, logger *zap.Logger) GetAccountUseCase {
 	return GetAccountUseCase{getter, logger}
 }
 

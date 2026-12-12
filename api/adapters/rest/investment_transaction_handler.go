@@ -3,7 +3,7 @@ package rest
 import (
 	"context"
 	"encoding/json"
-	"log/slog"
+	"go.uber.org/zap"
 	"net/http"
 	"time"
 
@@ -83,10 +83,10 @@ type InvestmentTransactionHandler struct {
 	list   investmentTransactionLister
 	update investmentTransactionUpdater
 	del    investmentTransactionDeleter
-	logger *slog.Logger
+	logger *zap.Logger
 }
 
-func NewInvestmentTransactionHandler(create investmentTransactionCreator, get investmentTransactionGetter, list investmentTransactionLister, update investmentTransactionUpdater, del investmentTransactionDeleter, logger *slog.Logger) *InvestmentTransactionHandler {
+func NewInvestmentTransactionHandler(create investmentTransactionCreator, get investmentTransactionGetter, list investmentTransactionLister, update investmentTransactionUpdater, del investmentTransactionDeleter, logger *zap.Logger) *InvestmentTransactionHandler {
 	return &InvestmentTransactionHandler{create, get, list, update, del, logger}
 }
 

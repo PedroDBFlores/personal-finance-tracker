@@ -1,7 +1,7 @@
 package database_test
 
 import (
-	"log/slog"
+	"go.uber.org/zap"
 	"testing"
 
 	"github.com/pedrodbflores/personal-finance-tracker/adapters/database"
@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func getInMemoryDatabase(t *testing.T, _logger *slog.Logger) (*gorm.DB, error) {
+func getInMemoryDatabase(t *testing.T, _logger *zap.Logger) (*gorm.DB, error) {
 	t.Helper()
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{
 		// Logger: _logger,
