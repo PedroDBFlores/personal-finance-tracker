@@ -16,6 +16,10 @@ export function MovementMonthBrowser(props: { accountId: string }) {
   const [selected, setSelected] = createSignal<MovementMonth | null>(null);
   const [movements, setMovements] = createSignal<Movement[] | null>(null);
   const [categoryFilter, setCategoryFilter] = createSignal("");
+  const [textFilter, setTextFilter] = createSignal("");
+  const [typeFilter, setTypeFilter] = createSignal("");
+  const [dateFrom, setDateFrom] = createSignal("");
+  const [dateTo, setDateTo] = createSignal("");
   const [error, setError] = createSignal<string | null>(null);
   const [deletingId, setDeletingId] = createSignal<string | null>(null);
   const [confirmOpen, setConfirmOpen] = createSignal(false);
@@ -25,14 +29,30 @@ export function MovementMonthBrowser(props: { accountId: string }) {
     [...new Set((movements() ?? []).map((m) => m.category).filter((c) => c !== ""))].sort();
 
   const visibleMovements = () => {
-    const filter = categoryFilter();
-    const all = movements() ?? [];
-    return filter === "" ? all : all.filter((m) => m.category === filter);
+    const category = categoryFilter();
+    const text = textFilter().trim().toLowerCase();
+    const type = typeFilter();
+    const from = dateFrom();
+    const to = dateTo();
+    return (movements() ?? []).filter((m) => {
+      if (category !== "" && m.category !== category) return false;
+      if (text !== "" && !m.description.toLowerCase().includes(text)) return false;
+      if (type !== "" && m.type !== type) return false;
+      // ISO timestamps compare lexicographically by their date part (YYYY-MM-DD)
+      const day = m.date.slice(0, 10);
+      if (from !== "" && day < from) return false;
+      if (to !== "" && day > to) return false;
+      return true;
+    });
   };
 
   async function loadMovements(ym: MovementMonth) {
     setMovements(await listMovementsByMonth(props.accountId, ym.year, ym.month));
     setCategoryFilter("");
+    setTextFilter("");
+    setTypeFilter("");
+    setDateFrom("");
+    setDateTo("");
   }
 
   // the component body runs once on mount: load the months and default the
@@ -127,42 +147,93 @@ export function MovementMonthBrowser(props: { accountId: string }) {
               </Show>
             </div>
             <Show when={movements()} fallback={<Loading label="Loading movements..." />}>
-              <ul class="flex flex-col gap-2">
-                <For each={visibleMovements()}>
-                  {(m) => (
-                    <ListRow
-                      left={<span class="font-medium">{m.description}</span>}
-                      right={
-                        <>
-                          <Show when={m.category !== ""}>
-                            <Badge tone="purple">{m.category}</Badge>
-                          </Show>
-                          <Badge tone={m.type === "Credit" ? "green" : "red"}>{m.type}</Badge>
-                          <span>
-                            {m.type === "Debit" ? "-" : "+"}
-                            {m.value}
-                          </span>
-                          <RouterLink
-                            to={`/accounts/${props.accountId}/movements/${m.id}/edit`}
-                            class="link text-sm"
-                            ariaLabel={`Edit movement ${m.description}`}
-                          >
-                            Edit
-                          </RouterLink>
-                          <button
-                            type="button"
-                            class="link text-sm"
-                            aria-label={`Delete movement ${m.description}`}
-                            onClick={() => askDelete(m)}
-                          >
-                            Delete
-                          </button>
-                        </>
-                      }
-                    />
-                  )}
-                </For>
-              </ul>
+              <div class="flex flex-wrap gap-3 items-end">
+                <label class="block text-sm font-medium">
+                  Search{" "}
+                  <input
+                    aria-label="filter text"
+                    class="input w-auto"
+                    type="text"
+                    placeholder="Description..."
+                    value={textFilter()}
+                    onInput={(e) => setTextFilter(e.currentTarget.value)}
+                  />
+                </label>
+                <label class="block text-sm font-medium">
+                  Type{" "}
+                  <select
+                    aria-label="filter type"
+                    class="input w-auto"
+                    value={typeFilter()}
+                    onChange={(e) => setTypeFilter(e.currentTarget.value)}
+                  >
+                    <option value="">All</option>
+                    <option value="Credit">Credit</option>
+                    <option value="Debit">Debit</option>
+                  </select>
+                </label>
+                <label class="block text-sm font-medium">
+                  From{" "}
+                  <input
+                    aria-label="from date"
+                    class="input w-auto"
+                    type="date"
+                    value={dateFrom()}
+                    onInput={(e) => setDateFrom(e.currentTarget.value)}
+                  />
+                </label>
+                <label class="block text-sm font-medium">
+                  To{" "}
+                  <input
+                    aria-label="to date"
+                    class="input w-auto"
+                    type="date"
+                    value={dateTo()}
+                    onInput={(e) => setDateTo(e.currentTarget.value)}
+                  />
+                </label>
+              </div>
+              <Show
+                when={visibleMovements().length > 0}
+                fallback={<p class="text-sm text-gray-500 dark:text-gray-400">No movements match the filters</p>}
+              >
+                <ul class="flex flex-col gap-2">
+                  <For each={visibleMovements()}>
+                    {(m) => (
+                      <ListRow
+                        left={<span class="font-medium">{m.description}</span>}
+                        right={
+                          <>
+                            <Show when={m.category !== ""}>
+                              <Badge tone="purple">{m.category}</Badge>
+                            </Show>
+                            <Badge tone={m.type === "Credit" ? "green" : "red"}>{m.type}</Badge>
+                            <span>
+                              {m.type === "Debit" ? "-" : "+"}
+                              {m.value}
+                            </span>
+                            <RouterLink
+                              to={`/accounts/${props.accountId}/movements/${m.id}/edit`}
+                              class="link text-sm"
+                              ariaLabel={`Edit movement ${m.description}`}
+                            >
+                              Edit
+                            </RouterLink>
+                            <button
+                              type="button"
+                              class="link text-sm"
+                              aria-label={`Delete movement ${m.description}`}
+                              onClick={() => askDelete(m)}
+                            >
+                              Delete
+                            </button>
+                          </>
+                        }
+                      />
+                    )}
+                  </For>
+                </ul>
+              </Show>
             </Show>
           </Show>
         )}
