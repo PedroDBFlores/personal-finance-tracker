@@ -19,12 +19,14 @@ type Movement struct {
 	Type MovementType
 	// Date defines the movement's date
 	Date time.Time
+	// Category optionally groups the movement for filtering/reporting (e.g. "Groceries").
+	Category string
 }
 
 // NewMovement creates a new Movement based on the provided parameters.
 // It returns a ValidationError if the description is empty, the movement type
-// is not supported, or the value is negative.
-func NewMovement(accountId Id, description string, value Money, movementType MovementType, date time.Time) (Movement, error) {
+// is not supported, the value is negative, or the category is longer than 64 characters.
+func NewMovement(accountId Id, description string, value Money, movementType MovementType, date time.Time, category string) (Movement, error) {
 	if strings.TrimSpace(description) == "" {
 		return Movement{}, newValidationError("movement description is required")
 	}
@@ -36,12 +38,17 @@ func NewMovement(accountId Id, description string, value Money, movementType Mov
 	if value < 0 {
 		return Movement{}, newValidationError("movement value must not be negative")
 	}
+	category = strings.TrimSpace(category)
+	if len(category) > 64 {
+		return Movement{}, newValidationError("movement category must be at most 64 characters")
+	}
 	return Movement{
 		AccountId:   accountId,
 		Description: description,
 		Value:       value,
 		Type:        movementType,
 		Date:        date,
+		Category:    category,
 	}, nil
 }
 
@@ -55,4 +62,6 @@ type MovementPatch struct {
 	Type *MovementType
 	// Date replaces the movement date when set.
 	Date *time.Time
+	// Category replaces the movement category when set; an empty string clears it.
+	Category *string
 }

@@ -15,10 +15,12 @@ type CreateMovementDto struct {
 	Type domain.MovementType
 	// Date defines the movement's date
 	Date time.Time
+	// Category optionally groups the movement (e.g. "Groceries"); empty means uncategorized.
+	Category string
 }
 
-func NewCreateMovementDto(description string, value domain.Money, movementType domain.MovementType, date time.Time) CreateMovementDto {
-	return CreateMovementDto{description, value, movementType, date}
+func NewCreateMovementDto(description string, value domain.Money, movementType domain.MovementType, date time.Time, category string) CreateMovementDto {
+	return CreateMovementDto{description, value, movementType, date, category}
 }
 
 type MovementDto struct {

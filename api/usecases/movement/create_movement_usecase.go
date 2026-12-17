@@ -19,7 +19,7 @@ func NewCreateMovementUseCase(creator usecases.MovementCreator, logger *zap.Logg
 }
 
 func (u *CreateMovementUseCase) Execute(ctx context.Context, accountId domain.Id, dto dtos.CreateMovementDto) (*domain.Id, error) {
-	movement, err := domain.NewMovement(accountId, dto.Description, dto.Value, dto.Type, dto.Date)
+	movement, err := domain.NewMovement(accountId, dto.Description, dto.Value, dto.Type, dto.Date, dto.Category)
 	if err != nil {
 		return nil, err
 	}

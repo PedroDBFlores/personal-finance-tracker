@@ -21,7 +21,7 @@ func TestGetMovementUseCase(t *testing.T) {
 
 	t.Run("gets a movement by id", func(t *testing.T) {
 		getter := usecasesfakes.FakeMovementGetter{}
-		mov, err := domain.NewMovement(accountId, "Groceries", domain.Money(2599), domain.MovementTypeDebit, time.Now())
+		mov, err := domain.NewMovement(accountId, "Groceries", domain.Money(2599), domain.MovementTypeDebit, time.Now(), "")
 		require.NoError(t, err)
 		mov.Id = domain.NewId()
 		getter.GetReturns(&mov, nil)

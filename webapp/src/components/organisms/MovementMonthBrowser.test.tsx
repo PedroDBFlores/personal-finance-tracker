@@ -24,8 +24,11 @@ beforeEach(() => {
   vi.mocked(api.listMovementsByMonth).mockImplementation((accountId: string, year: number, month: number) =>
     Promise.resolve(
       year === 2025 && month === 2
-        ? [{ id: "9", account_id: accountId, description: "Feb Salary", value: "1100.00", type: "Credit", date: "2025-02-02T00:00:00Z" }]
-        : [{ id: "1", account_id: accountId, description: "Jan Salary", value: "1000.00", type: "Credit", date: "2025-01-02T00:00:00Z" }],
+        ? [
+            { id: "9", account_id: accountId, description: "Feb Salary", value: "1100.00", type: "Credit", date: "2025-02-02T00:00:00Z", category: "Income" },
+            { id: "10", account_id: accountId, description: "Feb Groceries", value: "50.00", type: "Debit", date: "2025-02-03T00:00:00Z", category: "Food" },
+          ]
+        : [{ id: "1", account_id: accountId, description: "Jan Salary", value: "1000.00", type: "Credit", date: "2025-01-02T00:00:00Z", category: "" }],
     ),
   );
 });
@@ -56,6 +59,31 @@ describe("MovementMonthBrowser", () => {
     const row = (await screen.findByText("Feb Salary")).closest("li")!;
     expect(within(row).getByText("Credit")).toBeInTheDocument();
     expect(within(row).getByText(/1100\.00/)).toBeInTheDocument();
+  });
+
+  it("shows the category pill on movements that have one", async () => {
+    render(() => <MovementMonthBrowser accountId="1" />);
+    const salaryRow = (await screen.findByText("Feb Salary")).closest("li")!;
+    expect(within(salaryRow).getByText("Income")).toBeInTheDocument();
+    const groceriesRow = screen.getByText("Feb Groceries").closest("li")!;
+    expect(within(groceriesRow).getByText("Food")).toBeInTheDocument();
+  });
+
+  it("filters the movements by category", async () => {
+    render(() => <MovementMonthBrowser accountId="1" />);
+    await screen.findByText("Feb Salary");
+
+    fireEvent.change(screen.getByRole("combobox", { name: /category/i }), { target: { value: "Food" } });
+    await tick();
+
+    expect(screen.queryByText("Feb Salary")).not.toBeInTheDocument();
+    expect(screen.getByText("Feb Groceries")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("combobox", { name: /category/i }), { target: { value: "" } });
+    await tick();
+
+    expect(screen.getByText("Feb Salary")).toBeInTheDocument();
+    expect(screen.getByText("Feb Groceries")).toBeInTheDocument();
   });
 
   it("shows an empty state when the account has no movements", async () => {

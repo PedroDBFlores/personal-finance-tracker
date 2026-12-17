@@ -42,6 +42,9 @@ func (r *MovementRepository) Update(ctx context.Context, accountId, id domain.Id
 	if update.Date != nil {
 		assignments["date"] = *update.Date
 	}
+	if update.Category != nil {
+		assignments["category"] = *update.Category
+	}
 	if len(assignments) == 0 {
 		return nil
 	}
@@ -142,6 +145,7 @@ func dbMovementToDomainMovement(m Movement) (domain.Movement, error) {
 		m.Value,
 		m.MovementType,
 		m.Date,
+		m.Category,
 	)
 	if err != nil {
 		return domain.Movement{}, err
@@ -158,5 +162,6 @@ func domainMovementToDBMovement(m domain.Movement) Movement {
 		Value:        m.Value,
 		MovementType: m.Type,
 		Date:         m.Date,
+		Category:     m.Category,
 	}
 }

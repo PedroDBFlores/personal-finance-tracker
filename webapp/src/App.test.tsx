@@ -40,7 +40,7 @@ const accounts: api.Account[] = [
 ];
 
 const movements: api.Movement[] = [
-  { id: "1", account_id: "1", description: "Salary", value: "1000.00", type: "Credit", date: "2024-01-02T03:04:05Z" },
+  { id: "1", account_id: "1", description: "Salary", value: "1000.00", type: "Credit", date: "2024-01-02T03:04:05Z", category: "Income" },
 ];
 
 const investment: api.Investment = {
@@ -219,9 +219,13 @@ describe("routing", () => {
     await tick();
     fireEvent.input(screen.getByLabelText(/amount/i), { target: { value: "25.99" } });
     await tick();
+    fireEvent.input(screen.getByLabelText(/category/i), { target: { value: "Food" } });
+    await tick();
     fireEvent.click(screen.getByRole("button", { name: /add movement/i }));
 
-    await waitFor(() => expect(api.createMovement).toHaveBeenCalledWith("1", { description: "Groceries", value: "25.99", type: "Credit" }));
+    await waitFor(() =>
+      expect(api.createMovement).toHaveBeenCalledWith("1", { description: "Groceries", value: "25.99", type: "Credit", category: "Food" }),
+    );
     // back on the detail page, the month browser reloads
     await waitFor(() => expect(api.listMovementMonths).toHaveBeenCalledTimes(2));
   });
@@ -232,6 +236,7 @@ describe("routing", () => {
 
     await waitFor(() => expect(api.getMovement).toHaveBeenCalledWith("1", "1"));
     const descInput = await screen.findByLabelText(/description/i);
+    expect(screen.getByLabelText(/category/i)).toHaveValue("Income");
     fireEvent.input(descInput, { target: { value: "Groceries" } });
     await tick();
     fireEvent.click(screen.getByRole("button", { name: /save/i }));
@@ -241,6 +246,7 @@ describe("routing", () => {
         description: "Groceries",
         value: "1000.00",
         type: "Credit",
+        category: "Income",
       }),
     );
     // back on the detail page, the month browser reloads
@@ -284,10 +290,10 @@ describe("routing", () => {
       Promise.resolve(
         y === 2024 && m === 1
           ? [
-              { id: "1", account_id: "1", description: "Salary", value: "1000.00", type: "Credit", date: "2024-01-02T03:04:05Z" },
-              { id: "2", account_id: "1", description: "Groceries", value: "25.99", type: "Debit", date: "2024-01-03T03:04:05Z" },
+              { id: "1", account_id: "1", description: "Salary", value: "1000.00", type: "Credit", date: "2024-01-02T03:04:05Z", category: "Income" },
+              { id: "2", account_id: "1", description: "Groceries", value: "25.99", type: "Debit", date: "2024-01-03T03:04:05Z", category: "Food" },
             ]
-          : [{ id: "3", account_id: "1", description: "Rent", value: "800.00", type: "Debit", date: "2023-12-01T03:04:05Z" }],
+          : [{ id: "3", account_id: "1", description: "Rent", value: "800.00", type: "Debit", date: "2023-12-01T03:04:05Z", category: "" }],
       ),
     );
     renderAt("/accounts/1");

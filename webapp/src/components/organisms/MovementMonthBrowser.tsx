@@ -15,13 +15,24 @@ export function MovementMonthBrowser(props: { accountId: string }) {
   const [months, setMonths] = createSignal<MovementMonth[] | null>(null);
   const [selected, setSelected] = createSignal<MovementMonth | null>(null);
   const [movements, setMovements] = createSignal<Movement[] | null>(null);
+  const [categoryFilter, setCategoryFilter] = createSignal("");
   const [error, setError] = createSignal<string | null>(null);
   const [deletingId, setDeletingId] = createSignal<string | null>(null);
   const [confirmOpen, setConfirmOpen] = createSignal(false);
   const [deleting, setDeleting] = createSignal(false);
 
+  const categories = () =>
+    [...new Set((movements() ?? []).map((m) => m.category).filter((c) => c !== ""))].sort();
+
+  const visibleMovements = () => {
+    const filter = categoryFilter();
+    const all = movements() ?? [];
+    return filter === "" ? all : all.filter((m) => m.category === filter);
+  };
+
   async function loadMovements(ym: MovementMonth) {
     setMovements(await listMovementsByMonth(props.accountId, ym.year, ym.month));
+    setCategoryFilter("");
   }
 
   // the component body runs once on mount: load the months and default the
@@ -91,50 +102,67 @@ export function MovementMonthBrowser(props: { accountId: string }) {
       <Show when={months()} fallback={<Loading label="Loading months..." />}>
         {(list) => (
           <Show when={list().length > 0} fallback={<EmptyState>No movements yet</EmptyState>}>
-            <label class="block text-sm font-medium">
-              Month{" "}
-              <select aria-label="month" class="input w-auto" value={monthValue(selected()!)} onChange={onMonthChange}>
-                <For each={list()}>
-                  {(m) => <option value={monthValue(m)}>{monthLabel(m)}</option>}
-                </For>
-              </select>
-            </label>
-            <Show when={movements()} fallback={<Loading label="Loading movements..." />}>
-              {(ms) => (
-                <ul class="flex flex-col gap-2">
-                  <For each={ms()}>
-                    {(m) => (
-                      <ListRow
-                        left={<span class="font-medium">{m.description}</span>}
-                        right={
-                          <>
-                            <Badge tone={m.type === "Credit" ? "green" : "red"}>{m.type}</Badge>
-                            <span>
-                              {m.type === "Debit" ? "-" : "+"}
-                              {m.value}
-                            </span>
-                            <RouterLink
-                              to={`/accounts/${props.accountId}/movements/${m.id}/edit`}
-                              class="link text-sm"
-                              ariaLabel={`Edit movement ${m.description}`}
-                            >
-                              Edit
-                            </RouterLink>
-                            <button
-                              type="button"
-                              class="link text-sm"
-                              aria-label={`Delete movement ${m.description}`}
-                              onClick={() => askDelete(m)}
-                            >
-                              Delete
-                            </button>
-                          </>
-                        }
-                      />
-                    )}
+            <div class="flex gap-3">
+              <label class="block text-sm font-medium">
+                Month{" "}
+                <select aria-label="month" class="input w-auto" value={monthValue(selected()!)} onChange={onMonthChange}>
+                  <For each={list()}>
+                    {(m) => <option value={monthValue(m)}>{monthLabel(m)}</option>}
                   </For>
-                </ul>
-              )}
+                </select>
+              </label>
+              <Show when={categories().length > 0}>
+                <label class="block text-sm font-medium">
+                  Category{" "}
+                  <select
+                    aria-label="category"
+                    class="input w-auto"
+                    value={categoryFilter()}
+                    onChange={(e) => setCategoryFilter(e.currentTarget.value)}
+                  >
+                    <option value="">All</option>
+                    <For each={categories()}>{(c) => <option value={c}>{c}</option>}</For>
+                  </select>
+                </label>
+              </Show>
+            </div>
+            <Show when={movements()} fallback={<Loading label="Loading movements..." />}>
+              <ul class="flex flex-col gap-2">
+                <For each={visibleMovements()}>
+                  {(m) => (
+                    <ListRow
+                      left={<span class="font-medium">{m.description}</span>}
+                      right={
+                        <>
+                          <Show when={m.category !== ""}>
+                            <Badge tone="purple">{m.category}</Badge>
+                          </Show>
+                          <Badge tone={m.type === "Credit" ? "green" : "red"}>{m.type}</Badge>
+                          <span>
+                            {m.type === "Debit" ? "-" : "+"}
+                            {m.value}
+                          </span>
+                          <RouterLink
+                            to={`/accounts/${props.accountId}/movements/${m.id}/edit`}
+                            class="link text-sm"
+                            ariaLabel={`Edit movement ${m.description}`}
+                          >
+                            Edit
+                          </RouterLink>
+                          <button
+                            type="button"
+                            class="link text-sm"
+                            aria-label={`Delete movement ${m.description}`}
+                            onClick={() => askDelete(m)}
+                          >
+                            Delete
+                          </button>
+                        </>
+                      }
+                    />
+                  )}
+                </For>
+              </ul>
             </Show>
           </Show>
         )}
