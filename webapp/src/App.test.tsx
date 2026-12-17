@@ -31,6 +31,11 @@ vi.mock("./api", async (importOriginal) => {
     createInvestmentTransaction: vi.fn(),
     updateInvestmentTransaction: vi.fn(),
     deleteInvestmentTransaction: vi.fn(),
+    listBudgets: vi.fn(),
+    getBudget: vi.fn(),
+    createBudget: vi.fn(),
+    updateBudget: vi.fn(),
+    deleteBudget: vi.fn(),
   };
 });
 
@@ -57,6 +62,14 @@ const investment: api.Investment = {
 
 const investmentTransactions: api.InvestmentTransaction[] = [
   { id: "tx-1", investment_id: "inv-1", type: "Buy", amount: "0.00", quantity: "10.00", price: "100.00", date: "2024-01-02T03:04:05Z", description: "Initial Buy" },
+];
+
+const now = new Date();
+const currentYear = now.getFullYear();
+const currentMonth = now.getMonth() + 1;
+
+const budgets: api.Budget[] = [
+  { id: "b-1", account_id: "1", category: "Groceries", year: currentYear, month: currentMonth, amount: "400.00" },
 ];
 
 function renderAt(path: string) {
@@ -100,6 +113,11 @@ beforeEach(() => {
   vi.mocked(api.createInvestmentTransaction).mockResolvedValue(investmentTransactions[0]);
   vi.mocked(api.updateInvestmentTransaction).mockResolvedValue(undefined);
   vi.mocked(api.deleteInvestmentTransaction).mockResolvedValue(undefined);
+  vi.mocked(api.listBudgets).mockResolvedValue(budgets);
+  vi.mocked(api.getBudget).mockResolvedValue(budgets[0]);
+  vi.mocked(api.createBudget).mockResolvedValue(budgets[0]);
+  vi.mocked(api.updateBudget).mockResolvedValue(undefined);
+  vi.mocked(api.deleteBudget).mockResolvedValue(undefined);
 });
 
 describe("routing", () => {
@@ -253,6 +271,58 @@ describe("routing", () => {
     await waitFor(() => expect(api.listMovementMonths).toHaveBeenCalledTimes(2));
   });
 
+  it("account detail page shows budgets vs actual spending", async () => {
+    renderAt("/accounts/1");
+
+    // the only movement is a Credit in "Income", so nothing is spent in "Groceries"
+    const row = (await screen.findByText("Groceries")).closest("li")!;
+    expect(within(row).getByText(/0\.00 \/ 400\.00/)).toBeInTheDocument();
+    expect(within(row).getByText("On track")).toBeInTheDocument();
+    expect(api.listBudgets).toHaveBeenCalledWith("1");
+  });
+
+  it("navigates from detail to the new-budget page, creates, and returns", async () => {
+    renderAt("/accounts/1");
+    fireEvent.click(await screen.findByRole("link", { name: /add budget/i }));
+
+    fireEvent.input(await screen.findByLabelText(/category/i), { target: { value: "Rent" } });
+    await tick();
+    fireEvent.input(screen.getByLabelText(/^month$/i), { target: { value: "2025-06" } });
+    await tick();
+    fireEvent.input(screen.getByLabelText(/amount/i), { target: { value: "1200.00" } });
+    await tick();
+    fireEvent.click(screen.getByRole("button", { name: /add budget/i }));
+
+    await waitFor(() =>
+      expect(api.createBudget).toHaveBeenCalledWith("1", { category: "Rent", year: 2025, month: 6, amount: "1200.00" }),
+    );
+    // back on the detail page, the budgets are reloaded
+    await waitFor(() => expect(api.listBudgets).toHaveBeenCalledTimes(2));
+  });
+
+  it("edits a budget from the overview and returns to the detail page", async () => {
+    renderAt("/accounts/1");
+    fireEvent.click(await screen.findByRole("link", { name: /edit budget groceries/i }));
+
+    await waitFor(() => expect(api.getBudget).toHaveBeenCalledWith("1", "b-1"));
+    const amountInput = await screen.findByLabelText(/amount/i);
+    expect(amountInput).toHaveValue(400);
+    fireEvent.input(amountInput, { target: { value: "500.00" } });
+    await tick();
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() =>
+      expect(api.updateBudget).toHaveBeenCalledWith("1", "b-1", {
+        category: "Groceries",
+        year: currentYear,
+        month: currentMonth,
+        amount: "500.00",
+      }),
+    );
+    // back on the detail page, the budgets are reloaded
+    await waitFor(() => expect(api.listBudgets).toHaveBeenCalledTimes(2));
+  });
+
   it("deletes a movement after confirming in the modal and reloads the month", async () => {
     renderAt("/accounts/1");
     fireEvent.click(await screen.findByRole("button", { name: /delete movement/i }));
@@ -264,8 +334,8 @@ describe("routing", () => {
 
     await waitFor(() => expect(api.deleteMovement).toHaveBeenCalledWith("1", "1"));
     // the month's movements are reloaded after the delete (the monthly summary
-    // also fetches the month once on mount)
-    await waitFor(() => expect(api.listMovementsByMonth).toHaveBeenCalledTimes(3));
+    // and the budget overview also fetch the month once each on mount)
+    await waitFor(() => expect(api.listMovementsByMonth).toHaveBeenCalledTimes(4));
   });
 
   it("exports the account movements to CSV when clicking Export CSV", async () => {

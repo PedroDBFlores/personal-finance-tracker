@@ -12,6 +12,7 @@ import { ListRow } from "../components/molecules/ListRow";
 import { PageHeader } from "../components/molecules/PageHeader";
 import { MonthlySpendingSummary } from "../components/organisms/MonthlySpendingSummary";
 import { MovementMonthBrowser } from "../components/organisms/MovementMonthBrowser";
+import { BudgetOverview } from "../components/organisms/BudgetOverview";
 
 export default function AccountDetailPage() {
   const params = useParams<{ id: string }>();
@@ -109,6 +110,9 @@ export default function AccountDetailPage() {
         </div>
         <MonthlySpendingSummary accountId={params.id} />
         <MovementMonthBrowser accountId={params.id} />
+        <div class="mt-4">
+          <BudgetOverview accountId={params.id} />
+        </div>
         <RouterLink to="/" class="link-muted self-start">
           Back to accounts
         </RouterLink>

@@ -13,6 +13,8 @@ import EditInvestmentPage from "./pages/EditInvestmentPage";
 import InvestmentDetailPage from "./pages/InvestmentDetailPage";
 import NewInvestmentTransactionPage from "./pages/NewInvestmentTransactionPage";
 import EditInvestmentTransactionPage from "./pages/EditInvestmentTransactionPage";
+import NewBudgetPage from "./pages/NewBudgetPage";
+import EditBudgetPage from "./pages/EditBudgetPage";
 
 // The route table is exported separately so tests can mount it with a
 // memory history via createRouter({ routes, history: memoryHistory(path) }).
@@ -32,6 +34,8 @@ export const routes: RouteDefinition[] = [
     path: "/accounts/:id/investments/:investmentId/transactions/:transactionId/edit",
     component: EditInvestmentTransactionPage,
   },
+  { path: "/accounts/:id/budgets/new", component: NewBudgetPage },
+  { path: "/accounts/:id/budgets/:budgetId/edit", component: EditBudgetPage },
 ];
 
 export function AppRoutes() {
