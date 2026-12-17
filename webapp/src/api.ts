@@ -244,3 +244,47 @@ export function updateInvestmentTransaction(
 export function deleteInvestmentTransaction(accountId: string, investmentId: string, id: string): Promise<void> {
   return request<void>(`/accounts/${accountId}/investments/${investmentId}/transactions/${id}`, { method: "DELETE" });
 }
+
+export interface Budget {
+  id: string;
+  account_id: string;
+  category: string;
+  year: number;
+  month: number; // 1-based
+  amount: string; // decimal string, e.g. "400.00"
+}
+
+export interface CreateBudgetInput {
+  category: string;
+  year: number;
+  month: number;
+  amount: string;
+}
+
+export type UpdateBudgetInput = Partial<CreateBudgetInput>;
+
+export function listBudgets(accountId: string): Promise<Budget[]> {
+  return request<Budget[]>(`/accounts/${accountId}/budgets`);
+}
+
+export function getBudget(accountId: string, id: string): Promise<Budget> {
+  return request<Budget>(`/accounts/${accountId}/budgets/${id}`);
+}
+
+export function createBudget(accountId: string, input: CreateBudgetInput): Promise<Budget> {
+  return request<Budget>(`/accounts/${accountId}/budgets`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateBudget(accountId: string, id: string, input: UpdateBudgetInput): Promise<void> {
+  return request<void>(`/accounts/${accountId}/budgets/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteBudget(accountId: string, id: string): Promise<void> {
+  return request<void>(`/accounts/${accountId}/budgets/${id}`, { method: "DELETE" });
+}

@@ -7,6 +7,7 @@ import (
 	"github.com/pedrodbflores/personal-finance-tracker/adapters/database"
 	"github.com/pedrodbflores/personal-finance-tracker/adapters/rest"
 	"github.com/pedrodbflores/personal-finance-tracker/usecases/account"
+	"github.com/pedrodbflores/personal-finance-tracker/usecases/budget"
 	"github.com/pedrodbflores/personal-finance-tracker/usecases/investment"
 	"github.com/pedrodbflores/personal-finance-tracker/usecases/investmenttransaction"
 	"github.com/pedrodbflores/personal-finance-tracker/usecases/movement"
@@ -26,7 +27,7 @@ func main() {
 		logger.Fatal("failed to open database", zap.Error(err))
 		os.Exit(1)
 	}
-	if err := db.AutoMigrate(&database.Account{}, &database.Movement{}, &database.Investment{}, &database.InvestmentTransaction{}); err != nil {
+	if err := db.AutoMigrate(&database.Account{}, &database.Movement{}, &database.Investment{}, &database.InvestmentTransaction{}, &database.Budget{}); err != nil {
 		logger.Fatal("failed to migrate database", zap.Error(err))
 		os.Exit(1)
 	}
@@ -35,6 +36,7 @@ func main() {
 	movementRepo := database.NewMovementRepository(db)
 	investmentRepo := database.NewInvestmentRepository(db)
 	investmentTransactionRepo := database.NewInvestmentTransactionRepository(db)
+	budgetRepo := database.NewBudgetRepository(db)
 
 	createAccount := account.NewCreateAccountUseCase(&accountRepo, logger)
 	getAccount := account.NewGetAccountUseCase(&accountRepo, logger)
@@ -63,14 +65,22 @@ func main() {
 	updateInvestmentTransaction := investmenttransaction.NewUpdateInvestmentTransactionUseCase(&investmentTransactionRepo, logger)
 	deleteInvestmentTransaction := investmenttransaction.NewDeleteInvestmentTransactionUseCase(&investmentTransactionRepo, logger)
 
+	createBudget := budget.NewCreateBudgetUseCase(&budgetRepo, logger)
+	getBudget := budget.NewGetBudgetUseCase(&budgetRepo, logger)
+	listBudgets := budget.NewListBudgetsUseCase(&budgetRepo, logger)
+	updateBudget := budget.NewUpdateBudgetUseCase(&budgetRepo, logger)
+	deleteBudget := budget.NewDeleteBudgetUseCase(&budgetRepo, logger)
+
 	accountHandler := rest.NewAccountHandler(&createAccount, &getAccount, &listAccounts, &updateAccount, &deleteAccount, &getAccountBalance, logger)
 	movementHandler := rest.NewMovementHandler(&createMovement, &getMovement, &listMovements, &listMovementMonths, &listMovementsByMonth, &updateMovement, &deleteMovement, logger)
 	investmentHandler := rest.NewInvestmentHandler(&createInvestment, &getInvestment, &listInvestments, &updateInvestment, &deleteInvestment, logger)
 	investmentTransactionHandler := rest.NewInvestmentTransactionHandler(&createInvestmentTransaction, &getInvestmentTransaction, &listInvestmentTransactions, &updateInvestmentTransaction, &deleteInvestmentTransaction, logger)
+	budgetHandler := rest.NewBudgetHandler(&createBudget, &getBudget, &listBudgets, &updateBudget, &deleteBudget, logger)
 
 	addr := ":8080"
 	logger.Info("Server is listening", zap.String("port", addr))
-	if err := http.ListenAndServe(addr, rest.NewRouter(accountHandler, movementHandler, investmentHandler, investmentTransactionHandler)); err != nil {
+	if err := http.ListenAndServe(addr,
+		rest.NewRouter(accountHandler, movementHandler, investmentHandler, investmentTransactionHandler, budgetHandler)); err != nil {
 		logger.Fatal("Server error", zap.Error(err))
 	}
 }

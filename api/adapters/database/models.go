@@ -54,6 +54,15 @@ type InvestmentTransaction struct {
 	Description  string                           `gorm:"type:varchar(255)"`
 }
 
+type Budget struct {
+	gorm.Model
+	AccountId uint         `gorm:"not null;index"`
+	Category  string       `gorm:"not null;type:varchar(64)"`
+	Year      int          `gorm:"not null"`
+	Month     int          `gorm:"not null"`
+	Amount    domain.Money `gorm:"not null"`
+}
+
 // Scan scan value into Jsonb, implements sql.Scanner interface
 func (j *DbAccountType) Scan(value any) error {
 	bytes, ok := value.(string)
