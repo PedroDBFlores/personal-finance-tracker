@@ -140,6 +140,27 @@ describe("routing", () => {
     expect(api.listAccounts).toHaveBeenCalled();
   });
 
+  it("dashboard page shows the total P&L grouped by currency", async () => {
+    vi.mocked(api.listInvestments).mockImplementation((accountId: string) =>
+      Promise.resolve(
+        accountId === "1"
+          ? [
+              { ...investment, id: "inv-1", profit_loss: "260.00", currency: "USD" },
+              { ...investment, id: "inv-2", name: "EUR ETF", profit_loss: "-50.00", currency: "EUR" },
+            ]
+          : [{ ...investment, id: "inv-3", profit_loss: "40.00", currency: "USD" }],
+      ),
+    );
+    renderAt("/dashboard");
+
+    expect(await screen.findByText(/total p&l/i)).toBeInTheDocument();
+    // USD: 260.00 + 40.00 = 300.00; EUR: -50.00
+    expect(screen.getByText(/300\.00 USD/)).toBeInTheDocument();
+    expect(screen.getByText(/-50\.00 EUR/)).toBeInTheDocument();
+    expect(api.listInvestments).toHaveBeenCalledWith("1");
+    expect(api.listInvestments).toHaveBeenCalledWith("2");
+  });
+
   it("main page lists accounts", async () => {
     renderAt("/");
     expect(await screen.findByText("Bank A")).toBeInTheDocument();
