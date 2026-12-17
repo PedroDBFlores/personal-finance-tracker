@@ -15,6 +15,7 @@ export default function EditMovementPage() {
   const [description, setDescription] = createSignal("");
   const [amount, setAmount] = createSignal("");
   const [type, setType] = createSignal(MOVEMENT_TYPES[0]);
+  const [category, setCategory] = createSignal("");
   const [error, setError] = createSignal<string | null>(null);
   const [saving, setSaving] = createSignal(false);
 
@@ -28,6 +29,7 @@ export default function EditMovementPage() {
       setDescription(m.description);
       setAmount(m.value);
       setType(m.type);
+      setCategory(m.category);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -40,7 +42,12 @@ export default function EditMovementPage() {
     if (!accountId || !movementId) return;
     setSaving(true);
     try {
-      await updateMovement(accountId, movementId, { description: description(), value: amount(), type: type() });
+      await updateMovement(accountId, movementId, {
+        description: description(),
+        value: amount(),
+        type: type(),
+        category: category().trim(),
+      });
       navigate(`/accounts/${accountId}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -97,6 +104,15 @@ export default function EditMovementPage() {
                 </select>
               </FormField>
             </div>
+            <FormField id="movement-category" label="Category (optional)">
+              <input
+                id="movement-category"
+                aria-label="category"
+                class="input"
+                value={category()}
+                onInput={(e) => setCategory(e.currentTarget.value)}
+              />
+            </FormField>
             <div class="flex gap-3">
               <button type="submit" class="btn-primary" disabled={saving()}>
                 Save

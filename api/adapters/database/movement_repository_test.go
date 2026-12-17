@@ -37,7 +37,7 @@ func TestMovementRepository(t *testing.T) {
 			domain.Money(1000),
 			domain.MovementTypeDebit,
 			time.Now(),
-		)
+			"")
 		require.NoError(t, err)
 		id, err := repo.Create(ctx, *accountId, movement)
 		require.NoError(t, err)
@@ -50,6 +50,42 @@ func TestMovementRepository(t *testing.T) {
 		require.Equal(t, domain.MovementTypeDebit, mov.Type)
 		require.Equal(t, domain.Money(1000), mov.Value)
 		require.WithinDuration(t, movement.Date, mov.Date, 0)
+	})
+
+	t.Run("it persists the movement category", func(t *testing.T) {
+		db, err := getInMemoryDatabase(t, logger)
+		require.NoError(t, err)
+		accRepo := database.NewAccountRepository(db)
+		accountId, err := accRepo.Create(ctx, baseAccount)
+		require.NoError(t, err)
+		repo := database.NewMovementRepository(db)
+		movement, err := domain.NewMovement(
+			*accountId,
+			"Groceries",
+			domain.Money(2599),
+			domain.MovementTypeDebit,
+			time.Now(),
+			"Food",
+		)
+		require.NoError(t, err)
+		id, err := repo.Create(ctx, *accountId, movement)
+		require.NoError(t, err)
+
+		mov, err := repo.Get(ctx, *accountId, *id)
+		require.NoError(t, err)
+		require.Equal(t, "Food", mov.Category)
+
+		listed, err := repo.List(ctx, *accountId)
+		require.NoError(t, err)
+		require.Len(t, listed, 1)
+		require.Equal(t, "Food", listed[0].Category)
+
+		newCategory := "Household"
+		err = repo.Update(ctx, *accountId, *id, domain.MovementPatch{Category: &newCategory})
+		require.NoError(t, err)
+		mov, err = repo.Get(ctx, *accountId, *id)
+		require.NoError(t, err)
+		require.Equal(t, "Household", mov.Category)
 	})
 
 	t.Run("get", func(t *testing.T) {
@@ -66,7 +102,7 @@ func TestMovementRepository(t *testing.T) {
 				domain.Money(1000),
 				domain.MovementTypeDebit,
 				time.Now(),
-			)
+				"")
 			require.NoError(t, err)
 			id, err := repo.Create(ctx, *accountId, movement)
 			require.NoError(t, err)
@@ -99,7 +135,7 @@ func TestMovementRepository(t *testing.T) {
 			accountId, err := accRepo.Create(ctx, baseAccount)
 			require.NoError(t, err)
 			repo := database.NewMovementRepository(db)
-			movement, err := domain.NewMovement(*accountId, "Test Movement", domain.Money(1000), domain.MovementTypeDebit, time.Now())
+			movement, err := domain.NewMovement(*accountId, "Test Movement", domain.Money(1000), domain.MovementTypeDebit, time.Now(), "")
 			require.NoError(t, err)
 			id, err := repo.Create(ctx, *accountId, movement)
 			require.NoError(t, err)
@@ -124,7 +160,7 @@ func TestMovementRepository(t *testing.T) {
 				domain.Money(1000),
 				domain.MovementTypeDebit,
 				time.Now(),
-			)
+				"")
 			require.NoError(t, err)
 			id, err := repo.Create(ctx, *accountId, movement)
 			require.NoError(t, err)
@@ -174,7 +210,7 @@ func TestMovementRepository(t *testing.T) {
 			domain.Money(1000),
 			domain.MovementTypeDebit,
 			time.Now(),
-		)
+			"")
 		require.NoError(t, err)
 		firstId, err := repo.Create(ctx, *accountId, firstMovement)
 		require.NoError(t, err)
@@ -184,7 +220,7 @@ func TestMovementRepository(t *testing.T) {
 			domain.Money(10000),
 			domain.MovementTypeCredit,
 			time.Now(),
-		)
+			"")
 		require.NoError(t, err)
 		secondId, err := repo.Create(ctx, *accountId, secondMovement)
 		require.NoError(t, err)
@@ -214,7 +250,7 @@ func TestMovementRepository(t *testing.T) {
 				domain.Money(1000),
 				domain.MovementTypeDebit,
 				time.Now(),
-			)
+				"")
 			require.NoError(t, err)
 			id, err := repo.Create(ctx, *accountId, movement)
 			require.NoError(t, err)
@@ -245,7 +281,7 @@ func TestMovementRepository(t *testing.T) {
 			accountId, err := accRepo.Create(ctx, baseAccount)
 			require.NoError(t, err)
 			repo := database.NewMovementRepository(db)
-			movement, err := domain.NewMovement(*accountId, "Test Movement", domain.Money(1000), domain.MovementTypeDebit, time.Now())
+			movement, err := domain.NewMovement(*accountId, "Test Movement", domain.Money(1000), domain.MovementTypeDebit, time.Now(), "")
 			require.NoError(t, err)
 			id, err := repo.Create(ctx, *accountId, movement)
 			require.NoError(t, err)
@@ -281,7 +317,7 @@ func TestMovementRepositoryMonths(t *testing.T) {
 			time.Date(2024, 12, 31, 0, 0, 0, 0, time.UTC),
 		}
 		for i, d := range dates {
-			m, err := domain.NewMovement(*accountId, fmt.Sprintf("m%d", i), domain.Money(100), domain.MovementTypeCredit, d)
+			m, err := domain.NewMovement(*accountId, fmt.Sprintf("m%d", i), domain.Money(100), domain.MovementTypeCredit, d, "")
 			require.NoError(t, err)
 			_, err = repo.Create(ctx, *accountId, m)
 			require.NoError(t, err)
@@ -322,15 +358,15 @@ func TestMovementRepositoryMonths(t *testing.T) {
 		})
 		require.NoError(t, err)
 		repo := database.NewMovementRepository(db)
-		jan20, err := domain.NewMovement(*accountId, "Jan 20", domain.Money(200), domain.MovementTypeCredit, time.Date(2025, 1, 20, 0, 0, 0, 0, time.UTC))
+		jan20, err := domain.NewMovement(*accountId, "Jan 20", domain.Money(200), domain.MovementTypeCredit, time.Date(2025, 1, 20, 0, 0, 0, 0, time.UTC), "")
 		require.NoError(t, err)
 		_, err = repo.Create(ctx, *accountId, jan20)
 		require.NoError(t, err)
-		jan10, err := domain.NewMovement(*accountId, "Jan 10", domain.Money(100), domain.MovementTypeDebit, time.Date(2025, 1, 10, 0, 0, 0, 0, time.UTC))
+		jan10, err := domain.NewMovement(*accountId, "Jan 10", domain.Money(100), domain.MovementTypeDebit, time.Date(2025, 1, 10, 0, 0, 0, 0, time.UTC), "")
 		require.NoError(t, err)
 		_, err = repo.Create(ctx, *accountId, jan10)
 		require.NoError(t, err)
-		feb, err := domain.NewMovement(*accountId, "Feb", domain.Money(300), domain.MovementTypeCredit, time.Date(2025, 2, 1, 0, 0, 0, 0, time.UTC))
+		feb, err := domain.NewMovement(*accountId, "Feb", domain.Money(300), domain.MovementTypeCredit, time.Date(2025, 2, 1, 0, 0, 0, 0, time.UTC), "")
 		require.NoError(t, err)
 		_, err = repo.Create(ctx, *accountId, feb)
 		require.NoError(t, err)
@@ -352,7 +388,7 @@ func TestMovementRepositoryMonths(t *testing.T) {
 		})
 		require.NoError(t, err)
 		repo := database.NewMovementRepository(db)
-		jan, err := domain.NewMovement(*accountId, "Jan", domain.Money(100), domain.MovementTypeCredit, time.Date(2025, 1, 10, 0, 0, 0, 0, time.UTC))
+		jan, err := domain.NewMovement(*accountId, "Jan", domain.Money(100), domain.MovementTypeCredit, time.Date(2025, 1, 10, 0, 0, 0, 0, time.UTC), "")
 		require.NoError(t, err)
 		_, err = repo.Create(ctx, *accountId, jan)
 		require.NoError(t, err)

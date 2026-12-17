@@ -31,12 +31,14 @@ export interface Movement {
   value: string; // decimal string, e.g. "25.99"
   type: string;
   date: string;
+  category: string; // empty when uncategorized
 }
 
 export interface CreateMovementInput {
   description: string;
   value: string;
   type: string;
+  category?: string;
 }
 
 export type UpdateMovementInput = Partial<CreateMovementInput>;

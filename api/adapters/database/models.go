@@ -29,6 +29,7 @@ type Movement struct {
 	Value        domain.Money
 	MovementType domain.MovementType
 	Date         time.Time
+	Category     string `gorm:"type:varchar(64)"`
 }
 
 type Investment struct {

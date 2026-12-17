@@ -36,9 +36,9 @@ func TestGetAccountBalanceUseCase(t *testing.T) {
 		require.NoError(t, err)
 		accountGetter.GetReturns(&acc, nil)
 
-		salary, err := domain.NewMovement(1, "Salary", mustMoney(t, "1000.00"), domain.MovementTypeCredit, now)
+		salary, err := domain.NewMovement(1, "Salary", mustMoney(t, "1000.00"), domain.MovementTypeCredit, now, "")
 		require.NoError(t, err)
-		groceries, err := domain.NewMovement(1, "Groceries", mustMoney(t, "25.99"), domain.MovementTypeDebit, now)
+		groceries, err := domain.NewMovement(1, "Groceries", mustMoney(t, "25.99"), domain.MovementTypeDebit, now, "")
 		require.NoError(t, err)
 		movementLister.ListReturns([]domain.Movement{salary, groceries}, nil)
 

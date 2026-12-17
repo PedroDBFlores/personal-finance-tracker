@@ -224,9 +224,9 @@ func TestAccountHandlerBalance(t *testing.T) {
 
 		acc := sampleAccount()
 		getter.GetReturns(&acc, nil)
-		salary, err := domain.NewMovement(1, "Salary", money("1000.00"), domain.MovementTypeCredit, now)
+		salary, err := domain.NewMovement(1, "Salary", money("1000.00"), domain.MovementTypeCredit, now, "")
 		require.NoError(t, err)
-		groceries, err := domain.NewMovement(1, "Groceries", money("25.99"), domain.MovementTypeDebit, now)
+		groceries, err := domain.NewMovement(1, "Groceries", money("25.99"), domain.MovementTypeDebit, now, "")
 		require.NoError(t, err)
 		movements.ListReturns([]domain.Movement{salary, groceries}, nil)
 		inv, err := domain.NewInvestment(2, 1, "Vanguard ETF", domain.ETF, domain.CurrencyEUR, now, nil)

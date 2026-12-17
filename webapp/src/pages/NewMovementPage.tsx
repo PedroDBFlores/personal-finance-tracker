@@ -12,6 +12,7 @@ export default function NewMovementPage() {
   const [description, setDescription] = createSignal("");
   const [amount, setAmount] = createSignal("");
   const [type, setType] = createSignal(MOVEMENT_TYPES[0]);
+  const [category, setCategory] = createSignal("");
   const [error, setError] = createSignal<string | null>(null);
   const [saving, setSaving] = createSignal(false);
 
@@ -21,7 +22,7 @@ export default function NewMovementPage() {
     if (!id) return;
     setSaving(true);
     try {
-      await createMovement(id, { description: description(), value: amount(), type: type() });
+      await createMovement(id, { description: description(), value: amount(), type: type(), category: category().trim() });
       navigate(`/accounts/${id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -72,6 +73,15 @@ export default function NewMovementPage() {
               </select>
             </FormField>
           </div>
+          <FormField id="movement-category" label="Category (optional)">
+            <input
+              id="movement-category"
+              aria-label="category"
+              class="input"
+              value={category()}
+              onInput={(e) => setCategory(e.currentTarget.value)}
+            />
+          </FormField>
           <Show when={error()}>
             <p role="alert" class="text-red-500">
               {error()}

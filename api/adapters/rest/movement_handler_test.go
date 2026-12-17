@@ -33,7 +33,7 @@ func newMovementRouter(creator *usecasesfakes.FakeMovementCreator, getter *useca
 }
 
 func sampleMovement(accountId domain.Id) domain.Movement {
-	m, err := domain.NewMovement(accountId, "Salary", domain.Money(100000), domain.MovementTypeCredit, time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC))
+	m, err := domain.NewMovement(accountId, "Salary", domain.Money(100000), domain.MovementTypeCredit, time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC), "Income")
 	if err != nil {
 		panic(err)
 	}
@@ -49,7 +49,7 @@ func TestMovementHandlerCreate(t *testing.T) {
 		r := newMovementRouter(creator, nil, nil, nil, nil, nil, nil)
 
 		rec := doRequest(t, r, http.MethodPost, "/accounts/2/movements", map[string]string{
-			"description": "Salary", "value": "1000.00", "type": "Credit",
+			"description": "Salary", "value": "1000.00", "type": "Credit", "category": "Income",
 		})
 
 		require.Equal(t, http.StatusCreated, rec.Code)
@@ -58,12 +58,14 @@ func TestMovementHandlerCreate(t *testing.T) {
 		require.Equal(t, "Salary", modelMovement.Description)
 		require.Equal(t, domain.Money(100000), modelMovement.Value)
 		require.Equal(t, domain.MovementTypeCredit, modelMovement.Type)
+		require.Equal(t, "Income", modelMovement.Category)
 
 		var resp map[string]any
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 		require.Equal(t, "9", resp["id"])
 		require.Equal(t, "2", resp["account_id"])
 		require.Equal(t, "1000.00", resp["value"])
+		require.Equal(t, "Income", resp["category"])
 	})
 
 	t.Run("returns 400 on invalid amount", func(t *testing.T) {
@@ -105,6 +107,7 @@ func TestMovementHandlerGet(t *testing.T) {
 		var resp map[string]any
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 		require.Equal(t, "Salary", resp["description"])
+		require.Equal(t, "Income", resp["category"])
 	})
 
 	t.Run("returns 404 when not found", func(t *testing.T) {
@@ -149,6 +152,20 @@ func TestMovementHandlerUpdate(t *testing.T) {
 		require.NotNil(t, patch.Value)
 		require.Equal(t, domain.Money(2599), *patch.Value)
 		require.Nil(t, patch.Description)
+	})
+
+	t.Run("applies a category update", func(t *testing.T) {
+		updater := &usecasesfakes.FakeMovementUpdater{}
+		updater.UpdateReturns(nil)
+		r := newMovementRouter(nil, nil, nil, nil, nil, updater, nil)
+
+		rec := doRequest(t, r, http.MethodPatch, "/accounts/2/movements/1", map[string]string{"category": "Food"})
+
+		require.Equal(t, http.StatusNoContent, rec.Code)
+		_, _, _, patch := updater.UpdateArgsForCall(0)
+		require.NotNil(t, patch.Category)
+		require.Equal(t, "Food", *patch.Category)
+		require.Nil(t, patch.Value)
 	})
 
 	t.Run("returns 400 on invalid amount", func(t *testing.T) {
@@ -204,7 +221,8 @@ func TestMovementHandlerMonths(t *testing.T) {
 	}
 	existingAccount := func() *usecasesfakes.FakeAccountGetter {
 		g := &usecasesfakes.FakeAccountGetter{}
-		acc, err := domain.NewAccount(1, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)); require.NoError(t, err)
+		acc, err := domain.NewAccount(1, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC))
+		require.NoError(t, err)
 		g.GetReturns(&acc, nil)
 		return g
 	}

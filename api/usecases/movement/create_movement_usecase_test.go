@@ -18,7 +18,7 @@ func TestCreateMovementUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
 	accountId := domain.NewId()
-	dto := dtos.NewCreateMovementDto("Salary", domain.Money(100000), domain.MovementTypeCredit, time.Now())
+	dto := dtos.NewCreateMovementDto("Salary", domain.Money(100000), domain.MovementTypeCredit, time.Now(), "Income")
 
 	t.Run("creates a movement successfully", func(t *testing.T) {
 		creator := usecasesfakes.FakeMovementCreator{}
@@ -39,6 +39,7 @@ func TestCreateMovementUseCase(t *testing.T) {
 			Value:       dto.Value,
 			Type:        dto.Type,
 			Date:        dto.Date,
+			Category:    dto.Category,
 		}, modelMovement)
 	})
 

@@ -47,12 +47,14 @@ type createMovementRequest struct {
 	Description string `json:"description"`
 	Value       string `json:"value"` // decimal string, e.g. "25.99"
 	Type        string `json:"type"`
+	Category    string `json:"category"`
 }
 
 type updateMovementRequest struct {
 	Description *string `json:"description"`
 	Value       *string `json:"value"`
 	Type        *string `json:"type"`
+	Category    *string `json:"category"`
 }
 
 type movementResponse struct {
@@ -62,6 +64,7 @@ type movementResponse struct {
 	Value       string    `json:"value"` // formatted decimal, e.g. "25.99"
 	Type        string    `json:"type"`
 	Date        time.Time `json:"date"`
+	Category    string    `json:"category"`
 }
 
 func toMovementResponse(m dtos.MovementDto) movementResponse {
@@ -72,6 +75,7 @@ func toMovementResponse(m dtos.MovementDto) movementResponse {
 		Value:       m.Value.String(),
 		Type:        string(m.Type),
 		Date:        m.Date,
+		Category:    m.Category,
 	}
 }
 
@@ -127,13 +131,13 @@ func (h *MovementHandler) Create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	dto := dtos.NewCreateMovementDto(req.Description, value, domain.MovementType(req.Type), time.Now())
+	dto := dtos.NewCreateMovementDto(req.Description, value, domain.MovementType(req.Type), time.Now(), req.Category)
 	id, err := h.create.Execute(r.Context(), accountId, dto)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
 	}
-	mov, err := domain.NewMovement(accountId, req.Description, value, domain.MovementType(req.Type), dto.Date)
+	mov, err := domain.NewMovement(accountId, req.Description, value, domain.MovementType(req.Type), dto.Date, req.Category)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -248,6 +252,9 @@ func (h *MovementHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if req.Type != nil {
 		t := domain.MovementType(*req.Type)
 		patch.Type = &t
+	}
+	if req.Category != nil {
+		patch.Category = req.Category
 	}
 	if err := h.update.Execute(r.Context(), accountId, id, patch); err != nil {
 		writeUsecaseError(w, err)

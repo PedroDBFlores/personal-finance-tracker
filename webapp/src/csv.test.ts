@@ -3,8 +3,8 @@ import { movementsToCsv } from "./csv";
 import type { Movement } from "./api";
 
 const movements: Movement[] = [
-  { id: "1", account_id: "1", description: "Salary", value: "1000.00", type: "Credit", date: "2024-01-02T03:04:05Z" },
-  { id: "2", account_id: "1", description: 'Groceries "organic"', value: "25.99", type: "Debit", date: "2024-01-03T10:00:00Z" },
+  { id: "1", account_id: "1", description: "Salary", value: "1000.00", type: "Credit", date: "2024-01-02T03:04:05Z", category: "Income" },
+  { id: "2", account_id: "1", description: 'Groceries "organic"', value: "25.99", type: "Debit", date: "2024-01-03T10:00:00Z", category: "" },
 ];
 
 describe("movementsToCsv", () => {
