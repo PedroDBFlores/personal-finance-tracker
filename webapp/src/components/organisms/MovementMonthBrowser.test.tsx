@@ -86,6 +86,76 @@ describe("MovementMonthBrowser", () => {
     expect(screen.getByText("Feb Groceries")).toBeInTheDocument();
   });
 
+  it("filters the movements by text (case-insensitive description match)", async () => {
+    render(() => <MovementMonthBrowser accountId="1" />);
+    await screen.findByText("Feb Salary");
+
+    fireEvent.input(screen.getByLabelText(/filter text/i), { target: { value: "groceries" } });
+    await tick();
+
+    expect(screen.queryByText("Feb Salary")).not.toBeInTheDocument();
+    expect(screen.getByText("Feb Groceries")).toBeInTheDocument();
+
+    fireEvent.input(screen.getByLabelText(/filter text/i), { target: { value: "" } });
+    await tick();
+
+    expect(screen.getByText("Feb Salary")).toBeInTheDocument();
+    expect(screen.getByText("Feb Groceries")).toBeInTheDocument();
+  });
+
+  it("filters the movements by type", async () => {
+    render(() => <MovementMonthBrowser accountId="1" />);
+    await screen.findByText("Feb Salary");
+
+    fireEvent.change(screen.getByRole("combobox", { name: /filter type/i }), { target: { value: "Debit" } });
+    await tick();
+
+    expect(screen.queryByText("Feb Salary")).not.toBeInTheDocument();
+    expect(screen.getByText("Feb Groceries")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("combobox", { name: /filter type/i }), { target: { value: "Credit" } });
+    await tick();
+
+    expect(screen.getByText("Feb Salary")).toBeInTheDocument();
+    expect(screen.queryByText("Feb Groceries")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("combobox", { name: /filter type/i }), { target: { value: "" } });
+    await tick();
+
+    expect(screen.getByText("Feb Salary")).toBeInTheDocument();
+    expect(screen.getByText("Feb Groceries")).toBeInTheDocument();
+  });
+
+  it("filters the movements by date range", async () => {
+    render(() => <MovementMonthBrowser accountId="1" />);
+    await screen.findByText("Feb Salary");
+
+    // Feb Salary is on 2025-02-02, Feb Groceries on 2025-02-03
+    fireEvent.input(screen.getByLabelText(/from date/i), { target: { value: "2025-02-03" } });
+    await tick();
+
+    expect(screen.queryByText("Feb Salary")).not.toBeInTheDocument();
+    expect(screen.getByText("Feb Groceries")).toBeInTheDocument();
+
+    fireEvent.input(screen.getByLabelText(/from date/i), { target: { value: "" } });
+    fireEvent.input(screen.getByLabelText(/to date/i), { target: { value: "2025-02-02" } });
+    await tick();
+
+    expect(screen.getByText("Feb Salary")).toBeInTheDocument();
+    expect(screen.queryByText("Feb Groceries")).not.toBeInTheDocument();
+  });
+
+  it("shows a hint when no movement matches the filters", async () => {
+    render(() => <MovementMonthBrowser accountId="1" />);
+    await screen.findByText("Feb Salary");
+
+    fireEvent.input(screen.getByLabelText(/filter text/i), { target: { value: "nonexistent" } });
+    await tick();
+
+    expect(screen.queryByText("Feb Salary")).not.toBeInTheDocument();
+    expect(screen.getByText(/no movements match/i)).toBeInTheDocument();
+  });
+
   it("shows an empty state when the account has no movements", async () => {
     vi.mocked(api.listMovementMonths).mockResolvedValue([]);
     render(() => <MovementMonthBrowser accountId="1" />);
