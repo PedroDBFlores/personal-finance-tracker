@@ -17,6 +17,6 @@ func getInMemoryDatabase(t *testing.T, _logger *zap.Logger) (*gorm.DB, error) {
 	if err != nil {
 		panic("failed to connect database")
 	}
-	db.AutoMigrate(&database.Account{}, &database.Movement{}, &database.Investment{}, &database.InvestmentTransaction{}, &database.Budget{})
+	db.AutoMigrate(&database.Account{}, &database.Movement{}, &database.Investment{}, &database.InvestmentTransaction{}, &database.Budget{}, &database.User{})
 	return db, err
 }
