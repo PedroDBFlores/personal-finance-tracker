@@ -72,6 +72,13 @@ webapp/src/**/*.test.ts(x)  vitest tests (jsdom); api client tests mock fetch, c
   Signal writes flush on a microtask, so in tests `await Promise.resolve()` after
   `fireEvent.input`/`fireEvent.change` before submitting a form.
 - Tests: `pnpm test` (vitest run), `pnpm test:watch`. TDD applies here too: failing test first.
+- E2E: `pnpm test:e2e` runs `e2e/smoke.mjs` — a self-contained Playwright smoke suite
+  (headless Chromium) that starts the API itself (`go run ./cmd` with a temp `DB_PATH`,
+  `JWT_SECRET` and `PORT`, default test ports 18080/15173, override with
+  `E2E_API_PORT`/`E2E_WEB_PORT`) plus the Vite dev server, drives the real UI through
+  the auth/account/movement flows and per-user isolation checks, then stops both
+  servers and deletes the temp DB. Requires `npx playwright install chromium` once.
+  Keep it separate from `pnpm test`.
 - Component tests use `@solidjs/testing-library` (`render`, `screen`, `fireEvent`, `waitFor`),
   mock the `./api` module with `vi.mock` and assert on the mocked functions;
   API client tests stub `fetch` with `vi.stubGlobal`.
@@ -215,7 +222,8 @@ go build ./...
 go test ./...
 go vet ./...
 go generate ./...   # regenerate counterfeiter fakes after changing ports
-go run ./cmd        # serve the API on :8080 (SQLite file: tracker.db)
+go run ./cmd        # serve the API on :8080 (SQLite file: tracker.db);
+                    # override with PORT / DB_PATH / JWT_SECRET env vars
 ```
 
 ## Tracking — GitHub Projects

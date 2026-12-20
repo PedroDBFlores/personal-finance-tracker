@@ -45,9 +45,21 @@ the `colima` prefix or the `--` separator (e.g. `nerdctl compose up --build`).
 ## Local development without containers
 
 ```sh
-cd api && go run ./cmd        # API on :8080 (SQLite file: tracker.db)
+cd api && go run ./cmd        # API on :8080 (SQLite file: tracker.db; PORT/DB_PATH/JWT_SECRET env override)
 cd webapp && pnpm install && pnpm dev   # webapp on :5173
 ```
+
+## End-to-end tests
+
+```sh
+cd webapp
+npx playwright install chromium   # once
+pnpm test:e2e                     # starts its own API + webapp on test ports, cleans up after itself
+```
+
+The suite (`webapp/e2e/smoke.mjs`) drives the real UI in headless Chromium against the
+real API: auth guard redirects, register/login/logout, account and movement creation,
+balance reflection, persistence across sessions, and per-user isolation.
 
 ## Authentication
 
