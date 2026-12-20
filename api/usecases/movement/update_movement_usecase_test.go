@@ -15,6 +15,7 @@ import (
 func TestUpdateMovementUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.NewId()
 	accountId := domain.NewId()
 	movementId := domain.NewId()
 	newValue := domain.Money(5000)
@@ -25,11 +26,12 @@ func TestUpdateMovementUseCase(t *testing.T) {
 		updater.UpdateReturns(nil)
 		useCase := movement.NewUpdateMovementUseCase(&updater, logger)
 
-		err := useCase.Execute(ctx, accountId, movementId, update)
+		err := useCase.Execute(ctx, userId, accountId, movementId, update)
 		require.NoError(t, err)
 
-		ctxArg, calledAccountId, calledId, patchArg := updater.UpdateArgsForCall(0)
+		ctxArg, calledUserId, calledAccountId, calledId, patchArg := updater.UpdateArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, accountId, calledAccountId)
 		require.Equal(t, movementId, calledId)
 		require.Equal(t, update, patchArg)
@@ -40,7 +42,7 @@ func TestUpdateMovementUseCase(t *testing.T) {
 		updater.UpdateReturns(app_errors.NewResourceNotFoundError("Movement", movementId.String()))
 		useCase := movement.NewUpdateMovementUseCase(&updater, logger)
 
-		err := useCase.Execute(ctx, accountId, movementId, update)
+		err := useCase.Execute(ctx, userId, accountId, movementId, update)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Movement", movementId.String()))
 	})
 }

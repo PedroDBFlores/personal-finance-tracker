@@ -37,12 +37,15 @@ func newAccountRouter(creator *usecasesfakes.FakeAccountCreator, getter *usecase
 }
 
 func sampleAccount() domain.Account {
-	acc, err := domain.NewAccount(1, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC))
+	acc, err := domain.NewAccount(1, testUserId, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC))
 	if err != nil {
 		panic(err)
 	}
 	return acc
 }
+
+// testUserId is the authenticated user id injected into every test request.
+const testUserId = domain.Id(1)
 
 func doRequest(t *testing.T, handler http.Handler, method, path string, body any) *httptest.ResponseRecorder {
 	t.Helper()
@@ -52,6 +55,9 @@ func doRequest(t *testing.T, handler http.Handler, method, path string, body any
 	}
 	req := httptest.NewRequest(method, path, &buf)
 	req.Header.Set("Content-Type", "application/json")
+	// handler tests bypass the auth middleware, so inject the authenticated
+	// user id the middleware would normally carry in the request context
+	req = req.WithContext(rest.ContextWithUserId(req.Context(), testUserId))
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 	return rec
@@ -109,7 +115,7 @@ func TestAccountHandlerGet(t *testing.T) {
 		rec := doRequest(t, r, http.MethodGet, "/accounts/1", nil)
 
 		require.Equal(t, http.StatusOK, rec.Code)
-		_, calledId := getter.GetArgsForCall(0)
+		_, _, calledId := getter.GetArgsForCall(0)
 		require.Equal(t, domain.Id(1), calledId)
 		var resp map[string]any
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
@@ -162,7 +168,7 @@ func TestAccountHandlerUpdate(t *testing.T) {
 		rec := doRequest(t, r, http.MethodPatch, "/accounts/3", map[string]string{"name": "New Name"})
 
 		require.Equal(t, http.StatusNoContent, rec.Code)
-		_, calledId, patch := updater.UpdateArgsForCall(0)
+		_, _, calledId, patch := updater.UpdateArgsForCall(0)
 		require.Equal(t, domain.Id(3), calledId)
 		require.NotNil(t, patch.Name)
 		require.Equal(t, "New Name", *patch.Name)
@@ -188,7 +194,7 @@ func TestAccountHandlerDelete(t *testing.T) {
 		rec := doRequest(t, r, http.MethodDelete, "/accounts/4", nil)
 
 		require.Equal(t, http.StatusNoContent, rec.Code)
-		_, calledId := deleter.DeleteArgsForCall(0)
+		_, _, calledId := deleter.DeleteArgsForCall(0)
 		require.Equal(t, domain.Id(4), calledId)
 	})
 
@@ -239,7 +245,7 @@ func TestAccountHandlerBalance(t *testing.T) {
 		rec := doRequest(t, balanceRouter(getter, movements, investments, txs), http.MethodGet, "/accounts/1/balance", nil)
 
 		require.Equal(t, http.StatusOK, rec.Code)
-		_, calledId := getter.GetArgsForCall(0)
+		_, _, calledId := getter.GetArgsForCall(0)
 		require.Equal(t, domain.Id(1), calledId)
 		var resp map[string]any
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))

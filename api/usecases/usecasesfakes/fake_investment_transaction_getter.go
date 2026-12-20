@@ -10,7 +10,7 @@ import (
 )
 
 type FakeInvestmentTransactionGetter struct {
-	GetStub        func(context.Context, domain.Id, domain.Id, domain.Id) (*domain.InvestmentTransaction, error)
+	GetStub        func(context.Context, domain.Id, domain.Id, domain.Id, domain.Id) (*domain.InvestmentTransaction, error)
 	getMutex       sync.RWMutex
 	getArgsForCall []FakeInvestmentTransactionGetterGetArgs
 	getReturns     struct {
@@ -32,18 +32,19 @@ type FakeInvestmentTransactionGetterGetArgs struct {
 	Arg2 domain.Id
 	Arg3 domain.Id
 	Arg4 domain.Id
+	Arg5 domain.Id
 }
 
-func (fake *FakeInvestmentTransactionGetter) Get(arg1 context.Context, arg2 domain.Id, arg3 domain.Id, arg4 domain.Id) (*domain.InvestmentTransaction, error) {
+func (fake *FakeInvestmentTransactionGetter) Get(arg1 context.Context, arg2 domain.Id, arg3 domain.Id, arg4 domain.Id, arg5 domain.Id) (*domain.InvestmentTransaction, error) {
 	fake.getMutex.Lock()
 	ret, specificReturn := fake.getReturnsOnCall[len(fake.getArgsForCall)]
-	fake.getArgsForCall = append(fake.getArgsForCall, FakeInvestmentTransactionGetterGetArgs{arg1, arg2, arg3, arg4})
+	fake.getArgsForCall = append(fake.getArgsForCall, FakeInvestmentTransactionGetterGetArgs{arg1, arg2, arg3, arg4, arg5})
 	stub := fake.GetStub
 	fakeReturns := fake.getReturns
-	fake.recordInvocation("Get", []interface{}{arg1, arg2, arg3, arg4})
+	fake.recordInvocation("Get", []interface{}{arg1, arg2, arg3, arg4, arg5})
 	fake.getMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2, arg3, arg4)
+		return stub(arg1, arg2, arg3, arg4, arg5)
 	}
 	if specificReturn {
 		return ret.result1, ret.result2
@@ -57,17 +58,17 @@ func (fake *FakeInvestmentTransactionGetter) GetCallCount() int {
 	return len(fake.getArgsForCall)
 }
 
-func (fake *FakeInvestmentTransactionGetter) GetCalls(stub func(context.Context, domain.Id, domain.Id, domain.Id) (*domain.InvestmentTransaction, error)) {
+func (fake *FakeInvestmentTransactionGetter) GetCalls(stub func(context.Context, domain.Id, domain.Id, domain.Id, domain.Id) (*domain.InvestmentTransaction, error)) {
 	fake.getMutex.Lock()
 	defer fake.getMutex.Unlock()
 	fake.GetStub = stub
 }
 
-func (fake *FakeInvestmentTransactionGetter) GetArgsForCall(i int) (context.Context, domain.Id, domain.Id, domain.Id) {
+func (fake *FakeInvestmentTransactionGetter) GetArgsForCall(i int) (context.Context, domain.Id, domain.Id, domain.Id, domain.Id) {
 	fake.getMutex.RLock()
 	defer fake.getMutex.RUnlock()
 	argsForCall := fake.getArgsForCall[i]
-	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4, argsForCall.Arg5
 }
 
 func (fake *FakeInvestmentTransactionGetter) GetArgs() []FakeInvestmentTransactionGetterGetArgs {

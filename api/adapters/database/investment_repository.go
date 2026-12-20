@@ -17,7 +17,10 @@ func NewInvestmentRepository(db *gorm.DB) InvestmentRepository {
 	return InvestmentRepository{db: db}
 }
 
-func (r *InvestmentRepository) Create(ctx context.Context, accountId domain.Id, investment domain.Investment) (*domain.Id, error) {
+func (r *InvestmentRepository) Create(ctx context.Context, userId, accountId domain.Id, investment domain.Investment) (*domain.Id, error) {
+	if err := ensureAccountOwned(ctx, r.db, userId, accountId); err != nil {
+		return nil, err
+	}
 	investment.AccountId = accountId
 	inv := domainInvestmentToDBInvestment(investment)
 	if err := gorm.G[Investment](r.db).Create(ctx, &inv); err != nil {
@@ -27,9 +30,13 @@ func (r *InvestmentRepository) Create(ctx context.Context, accountId domain.Id, 
 	return &id, nil
 }
 
-func (r *InvestmentRepository) Update(ctx context.Context, accountId domain.Id, id domain.Id, update domain.InvestmentPatch) error {
+func (r *InvestmentRepository) Update(ctx context.Context, userId, accountId domain.Id, id domain.Id, update domain.InvestmentPatch) error {
 	assignments := map[string]interface{}{}
 	if update.AccountId != nil {
+		// moving the investment to another account requires owning that account too
+		if err := ensureAccountOwned(ctx, r.db, userId, *update.AccountId); err != nil {
+			return err
+		}
 		assignments["account_id"] = *update.AccountId
 	}
 	if update.Name != nil {
@@ -54,7 +61,7 @@ func (r *InvestmentRepository) Update(ctx context.Context, accountId domain.Id, 
 		return nil
 	}
 	if rowsAffected, err := gorm.G[Investment](r.db).
-		Where("id = ? AND account_id = ?", id, accountId).
+		Where("id = ? AND account_id = ? AND "+accountOwnershipSubquery, id, accountId, userId).
 		Set(clause.Assignments(assignments)).Update(ctx); err != nil {
 		return err
 	} else if rowsAffected == 0 {
@@ -63,8 +70,8 @@ func (r *InvestmentRepository) Update(ctx context.Context, accountId domain.Id, 
 	return nil
 }
 
-func (r *InvestmentRepository) Get(ctx context.Context, accountId domain.Id, id domain.Id) (*domain.Investment, error) {
-	if inv, err := gorm.G[Investment](r.db).Where("id = ? AND account_id = ?", id, accountId).First(ctx); err != nil {
+func (r *InvestmentRepository) Get(ctx context.Context, userId, accountId domain.Id, id domain.Id) (*domain.Investment, error) {
+	if inv, err := gorm.G[Investment](r.db).Where("id = ? AND account_id = ? AND "+accountOwnershipSubquery, id, accountId, userId).First(ctx); err != nil {
 		return nil, app_errors.NewResourceNotFoundError("Investment", id.String())
 	} else {
 		investment, err := dbInvestmentToDomainInvestment(inv)
@@ -75,8 +82,8 @@ func (r *InvestmentRepository) Get(ctx context.Context, accountId domain.Id, id 
 	}
 }
 
-func (r *InvestmentRepository) List(ctx context.Context, accountId domain.Id) ([]domain.Investment, error) {
-	investments, err := gorm.G[Investment](r.db).Where("account_id = ?", accountId).Find(ctx)
+func (r *InvestmentRepository) List(ctx context.Context, userId, accountId domain.Id) ([]domain.Investment, error) {
+	investments, err := gorm.G[Investment](r.db).Where("account_id = ? AND "+accountOwnershipSubquery, accountId, userId).Find(ctx)
 	if err != nil {
 		return []domain.Investment{}, err
 	}
@@ -91,8 +98,8 @@ func (r *InvestmentRepository) List(ctx context.Context, accountId domain.Id) ([
 	return modelInvestments, nil
 }
 
-func (r *InvestmentRepository) Delete(ctx context.Context, accountId domain.Id, id domain.Id) error {
-	if rowsAffected, err := gorm.G[Investment](r.db).Where("id = ? AND account_id = ?", id, accountId).Delete(ctx); err != nil {
+func (r *InvestmentRepository) Delete(ctx context.Context, userId, accountId domain.Id, id domain.Id) error {
+	if rowsAffected, err := gorm.G[Investment](r.db).Where("id = ? AND account_id = ? AND "+accountOwnershipSubquery, id, accountId, userId).Delete(ctx); err != nil {
 		return err
 	} else if rowsAffected == 0 {
 		return app_errors.NewResourceNotFoundError("Investment", id.String())

@@ -13,23 +13,23 @@ import (
 // Usecase interfaces the handlers depend on (satisfied by the usecase structs).
 
 type budgetCreator interface {
-	Execute(ctx context.Context, accountId domain.Id, dto dtos.CreateBudgetDto) (*domain.Id, error)
+	Execute(ctx context.Context, userId domain.Id, accountId domain.Id, dto dtos.CreateBudgetDto) (*domain.Id, error)
 }
 
 type budgetGetter interface {
-	Execute(ctx context.Context, accountId, id domain.Id) (*dtos.BudgetDto, error)
+	Execute(ctx context.Context, userId domain.Id, accountId, id domain.Id) (*dtos.BudgetDto, error)
 }
 
 type budgetLister interface {
-	Execute(ctx context.Context, accountId domain.Id) ([]dtos.BudgetDto, error)
+	Execute(ctx context.Context, userId domain.Id, accountId domain.Id) ([]dtos.BudgetDto, error)
 }
 
 type budgetUpdater interface {
-	Execute(ctx context.Context, accountId, id domain.Id, update domain.BudgetPatch) error
+	Execute(ctx context.Context, userId domain.Id, accountId, id domain.Id, update domain.BudgetPatch) error
 }
 
 type budgetDeleter interface {
-	Execute(ctx context.Context, accountId, id domain.Id) error
+	Execute(ctx context.Context, userId domain.Id, accountId, id domain.Id) error
 }
 
 // --- JSON wire types ---
@@ -93,6 +93,10 @@ func (h *BudgetHandler) Register(mux *http.ServeMux, prefix string) {
 }
 
 func (h *BudgetHandler) Create(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
@@ -116,7 +120,7 @@ func (h *BudgetHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	dto := dtos.NewCreateBudgetDto(req.Category, req.Year, req.Month, amount)
-	id, err := h.create.Execute(r.Context(), accountId, dto)
+	id, err := h.create.Execute(r.Context(), userId, accountId, dto)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -131,6 +135,10 @@ func (h *BudgetHandler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *BudgetHandler) Get(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
@@ -139,7 +147,7 @@ func (h *BudgetHandler) Get(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	b, err := h.get.Execute(r.Context(), accountId, id)
+	b, err := h.get.Execute(r.Context(), userId, accountId, id)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -148,11 +156,15 @@ func (h *BudgetHandler) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *BudgetHandler) List(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
 	}
-	budgets, err := h.list.Execute(r.Context(), accountId)
+	budgets, err := h.list.Execute(r.Context(), userId, accountId)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -165,6 +177,10 @@ func (h *BudgetHandler) List(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *BudgetHandler) Update(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
@@ -199,7 +215,7 @@ func (h *BudgetHandler) Update(w http.ResponseWriter, r *http.Request) {
 		}
 		patch.Amount = &amount
 	}
-	if err := h.update.Execute(r.Context(), accountId, id, patch); err != nil {
+	if err := h.update.Execute(r.Context(), userId, accountId, id, patch); err != nil {
 		writeUsecaseError(w, err)
 		return
 	}
@@ -207,6 +223,10 @@ func (h *BudgetHandler) Update(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *BudgetHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
@@ -215,7 +235,7 @@ func (h *BudgetHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := h.del.Execute(r.Context(), accountId, id); err != nil {
+	if err := h.del.Execute(r.Context(), userId, accountId, id); err != nil {
 		writeUsecaseError(w, err)
 		return
 	}

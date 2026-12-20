@@ -10,7 +10,7 @@ import (
 )
 
 type FakeInvestmentCreator struct {
-	CreateStub        func(context.Context, domain.Id, domain.Investment) (*domain.Id, error)
+	CreateStub        func(context.Context, domain.Id, domain.Id, domain.Investment) (*domain.Id, error)
 	createMutex       sync.RWMutex
 	createArgsForCall []FakeInvestmentCreatorCreateArgs
 	createReturns     struct {
@@ -30,19 +30,20 @@ type FakeInvestmentCreator struct {
 type FakeInvestmentCreatorCreateArgs struct {
 	Arg1 context.Context
 	Arg2 domain.Id
-	Arg3 domain.Investment
+	Arg3 domain.Id
+	Arg4 domain.Investment
 }
 
-func (fake *FakeInvestmentCreator) Create(arg1 context.Context, arg2 domain.Id, arg3 domain.Investment) (*domain.Id, error) {
+func (fake *FakeInvestmentCreator) Create(arg1 context.Context, arg2 domain.Id, arg3 domain.Id, arg4 domain.Investment) (*domain.Id, error) {
 	fake.createMutex.Lock()
 	ret, specificReturn := fake.createReturnsOnCall[len(fake.createArgsForCall)]
-	fake.createArgsForCall = append(fake.createArgsForCall, FakeInvestmentCreatorCreateArgs{arg1, arg2, arg3})
+	fake.createArgsForCall = append(fake.createArgsForCall, FakeInvestmentCreatorCreateArgs{arg1, arg2, arg3, arg4})
 	stub := fake.CreateStub
 	fakeReturns := fake.createReturns
-	fake.recordInvocation("Create", []interface{}{arg1, arg2, arg3})
+	fake.recordInvocation("Create", []interface{}{arg1, arg2, arg3, arg4})
 	fake.createMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2, arg3)
+		return stub(arg1, arg2, arg3, arg4)
 	}
 	if specificReturn {
 		return ret.result1, ret.result2
@@ -56,17 +57,17 @@ func (fake *FakeInvestmentCreator) CreateCallCount() int {
 	return len(fake.createArgsForCall)
 }
 
-func (fake *FakeInvestmentCreator) CreateCalls(stub func(context.Context, domain.Id, domain.Investment) (*domain.Id, error)) {
+func (fake *FakeInvestmentCreator) CreateCalls(stub func(context.Context, domain.Id, domain.Id, domain.Investment) (*domain.Id, error)) {
 	fake.createMutex.Lock()
 	defer fake.createMutex.Unlock()
 	fake.CreateStub = stub
 }
 
-func (fake *FakeInvestmentCreator) CreateArgsForCall(i int) (context.Context, domain.Id, domain.Investment) {
+func (fake *FakeInvestmentCreator) CreateArgsForCall(i int) (context.Context, domain.Id, domain.Id, domain.Investment) {
 	fake.createMutex.RLock()
 	defer fake.createMutex.RUnlock()
 	argsForCall := fake.createArgsForCall[i]
-	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4
 }
 
 func (fake *FakeInvestmentCreator) CreateArgs() []FakeInvestmentCreatorCreateArgs {

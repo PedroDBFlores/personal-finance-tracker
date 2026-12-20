@@ -15,6 +15,7 @@ import (
 func TestUpdateInvestmentTransactionUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.Id(1)
 	accountId := domain.Id(7)
 	investmentId := domain.NewId()
 	txId := domain.NewId()
@@ -26,11 +27,12 @@ func TestUpdateInvestmentTransactionUseCase(t *testing.T) {
 		updater.UpdateReturns(nil)
 		useCase := investmenttransaction.NewUpdateInvestmentTransactionUseCase(&updater, logger)
 
-		err := useCase.Execute(ctx, accountId, investmentId, txId, patch)
+		err := useCase.Execute(ctx, userId, accountId, investmentId, txId, patch)
 		require.NoError(t, err)
 
-		ctxArg, calledAccountId, calledInvestmentId, calledId, calledPatch := updater.UpdateArgsForCall(0)
+		ctxArg, calledUserId, calledAccountId, calledInvestmentId, calledId, calledPatch := updater.UpdateArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, accountId, calledAccountId)
 		require.Equal(t, investmentId, calledInvestmentId)
 		require.Equal(t, txId, calledId)
@@ -42,7 +44,7 @@ func TestUpdateInvestmentTransactionUseCase(t *testing.T) {
 		updater.UpdateReturns(app_errors.NewResourceNotFoundError("InvestmentTransaction", txId.String()))
 		useCase := investmenttransaction.NewUpdateInvestmentTransactionUseCase(&updater, logger)
 
-		err := useCase.Execute(ctx, accountId, investmentId, txId, patch)
+		err := useCase.Execute(ctx, userId, accountId, investmentId, txId, patch)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("InvestmentTransaction", txId.String()))
 	})
 }

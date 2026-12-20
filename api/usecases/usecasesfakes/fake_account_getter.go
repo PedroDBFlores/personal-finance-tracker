@@ -10,7 +10,7 @@ import (
 )
 
 type FakeAccountGetter struct {
-	GetStub        func(context.Context, domain.Id) (*domain.Account, error)
+	GetStub        func(context.Context, domain.Id, domain.Id) (*domain.Account, error)
 	getMutex       sync.RWMutex
 	getArgsForCall []FakeAccountGetterGetArgs
 	getReturns     struct {
@@ -30,18 +30,19 @@ type FakeAccountGetter struct {
 type FakeAccountGetterGetArgs struct {
 	Arg1 context.Context
 	Arg2 domain.Id
+	Arg3 domain.Id
 }
 
-func (fake *FakeAccountGetter) Get(arg1 context.Context, arg2 domain.Id) (*domain.Account, error) {
+func (fake *FakeAccountGetter) Get(arg1 context.Context, arg2 domain.Id, arg3 domain.Id) (*domain.Account, error) {
 	fake.getMutex.Lock()
 	ret, specificReturn := fake.getReturnsOnCall[len(fake.getArgsForCall)]
-	fake.getArgsForCall = append(fake.getArgsForCall, FakeAccountGetterGetArgs{arg1, arg2})
+	fake.getArgsForCall = append(fake.getArgsForCall, FakeAccountGetterGetArgs{arg1, arg2, arg3})
 	stub := fake.GetStub
 	fakeReturns := fake.getReturns
-	fake.recordInvocation("Get", []interface{}{arg1, arg2})
+	fake.recordInvocation("Get", []interface{}{arg1, arg2, arg3})
 	fake.getMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2)
+		return stub(arg1, arg2, arg3)
 	}
 	if specificReturn {
 		return ret.result1, ret.result2
@@ -55,17 +56,17 @@ func (fake *FakeAccountGetter) GetCallCount() int {
 	return len(fake.getArgsForCall)
 }
 
-func (fake *FakeAccountGetter) GetCalls(stub func(context.Context, domain.Id) (*domain.Account, error)) {
+func (fake *FakeAccountGetter) GetCalls(stub func(context.Context, domain.Id, domain.Id) (*domain.Account, error)) {
 	fake.getMutex.Lock()
 	defer fake.getMutex.Unlock()
 	fake.GetStub = stub
 }
 
-func (fake *FakeAccountGetter) GetArgsForCall(i int) (context.Context, domain.Id) {
+func (fake *FakeAccountGetter) GetArgsForCall(i int) (context.Context, domain.Id, domain.Id) {
 	fake.getMutex.RLock()
 	defer fake.getMutex.RUnlock()
 	argsForCall := fake.getArgsForCall[i]
-	return argsForCall.Arg1, argsForCall.Arg2
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
 }
 
 func (fake *FakeAccountGetter) GetArgs() []FakeAccountGetterGetArgs {

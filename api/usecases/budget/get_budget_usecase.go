@@ -18,8 +18,8 @@ func NewGetBudgetUseCase(getter usecases.BudgetGetter, logger *zap.Logger) GetBu
 	return GetBudgetUseCase{getter, logger}
 }
 
-func (u *GetBudgetUseCase) Execute(ctx context.Context, accountId, id domain.Id) (*dtos.BudgetDto, error) {
-	result, err := u.getter.Get(ctx, accountId, id)
+func (u *GetBudgetUseCase) Execute(ctx context.Context, userId domain.Id, accountId, id domain.Id) (*dtos.BudgetDto, error) {
+	result, err := u.getter.Get(ctx, userId, accountId, id)
 	if err != nil {
 		return nil, err
 	}

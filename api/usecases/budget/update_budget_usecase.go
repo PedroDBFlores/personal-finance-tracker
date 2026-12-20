@@ -17,7 +17,7 @@ func NewUpdateBudgetUseCase(updater usecases.BudgetUpdater, logger *zap.Logger) 
 	return UpdateBudgetUseCase{updater, logger}
 }
 
-func (u *UpdateBudgetUseCase) Execute(ctx context.Context, accountId, id domain.Id, update domain.BudgetPatch) error {
+func (u *UpdateBudgetUseCase) Execute(ctx context.Context, userId domain.Id, accountId, id domain.Id, update domain.BudgetPatch) error {
 	u.logger.Debug("updating budget", zap.Any("accountId", accountId), zap.Any("id", id), zap.Any("update", update))
-	return u.updater.Update(ctx, accountId, id, update)
+	return u.updater.Update(ctx, userId, accountId, id, update)
 }

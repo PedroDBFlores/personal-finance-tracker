@@ -19,15 +19,15 @@ func NewListInvestmentsUseCase(lister usecases.InvestmentLister, txLister usecas
 	return ListInvestmentsUseCase{lister, txLister, logger}
 }
 
-func (u *ListInvestmentsUseCase) Execute(ctx context.Context, accountId domain.Id) ([]dtos.InvestmentDto, error) {
-	investments, err := u.lister.List(ctx, accountId)
+func (u *ListInvestmentsUseCase) Execute(ctx context.Context, userId domain.Id, accountId domain.Id) ([]dtos.InvestmentDto, error) {
+	investments, err := u.lister.List(ctx, userId, accountId)
 	if err != nil {
 		return []dtos.InvestmentDto{}, err
 	}
 	listInvestmentDtos := make([]dtos.InvestmentDto, 0, len(investments))
 	for i := range investments {
 		u.logger.Debug("listing transactions to calculate current value", zap.Any("investmentId", investments[i].Id))
-		transactions, err := u.txLister.List(ctx, accountId, investments[i].Id)
+		transactions, err := u.txLister.List(ctx, userId, accountId, investments[i].Id)
 		if err != nil {
 			return []dtos.InvestmentDto{}, err
 		}

@@ -10,7 +10,7 @@ import (
 )
 
 type FakeMovementMonthLister struct {
-	ListMonthsStub        func(context.Context, domain.Id) ([]domain.YearMonth, error)
+	ListMonthsStub        func(context.Context, domain.Id, domain.Id) ([]domain.YearMonth, error)
 	listMonthsMutex       sync.RWMutex
 	listMonthsArgsForCall []FakeMovementMonthListerListMonthsArgs
 	listMonthsReturns     struct {
@@ -30,18 +30,19 @@ type FakeMovementMonthLister struct {
 type FakeMovementMonthListerListMonthsArgs struct {
 	Arg1 context.Context
 	Arg2 domain.Id
+	Arg3 domain.Id
 }
 
-func (fake *FakeMovementMonthLister) ListMonths(arg1 context.Context, arg2 domain.Id) ([]domain.YearMonth, error) {
+func (fake *FakeMovementMonthLister) ListMonths(arg1 context.Context, arg2 domain.Id, arg3 domain.Id) ([]domain.YearMonth, error) {
 	fake.listMonthsMutex.Lock()
 	ret, specificReturn := fake.listMonthsReturnsOnCall[len(fake.listMonthsArgsForCall)]
-	fake.listMonthsArgsForCall = append(fake.listMonthsArgsForCall, FakeMovementMonthListerListMonthsArgs{arg1, arg2})
+	fake.listMonthsArgsForCall = append(fake.listMonthsArgsForCall, FakeMovementMonthListerListMonthsArgs{arg1, arg2, arg3})
 	stub := fake.ListMonthsStub
 	fakeReturns := fake.listMonthsReturns
-	fake.recordInvocation("ListMonths", []interface{}{arg1, arg2})
+	fake.recordInvocation("ListMonths", []interface{}{arg1, arg2, arg3})
 	fake.listMonthsMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2)
+		return stub(arg1, arg2, arg3)
 	}
 	if specificReturn {
 		return ret.result1, ret.result2
@@ -55,17 +56,17 @@ func (fake *FakeMovementMonthLister) ListMonthsCallCount() int {
 	return len(fake.listMonthsArgsForCall)
 }
 
-func (fake *FakeMovementMonthLister) ListMonthsCalls(stub func(context.Context, domain.Id) ([]domain.YearMonth, error)) {
+func (fake *FakeMovementMonthLister) ListMonthsCalls(stub func(context.Context, domain.Id, domain.Id) ([]domain.YearMonth, error)) {
 	fake.listMonthsMutex.Lock()
 	defer fake.listMonthsMutex.Unlock()
 	fake.ListMonthsStub = stub
 }
 
-func (fake *FakeMovementMonthLister) ListMonthsArgsForCall(i int) (context.Context, domain.Id) {
+func (fake *FakeMovementMonthLister) ListMonthsArgsForCall(i int) (context.Context, domain.Id, domain.Id) {
 	fake.listMonthsMutex.RLock()
 	defer fake.listMonthsMutex.RUnlock()
 	argsForCall := fake.listMonthsArgsForCall[i]
-	return argsForCall.Arg1, argsForCall.Arg2
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
 }
 
 func (fake *FakeMovementMonthLister) ListMonthsArgs() []FakeMovementMonthListerListMonthsArgs {

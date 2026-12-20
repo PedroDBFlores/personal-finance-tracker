@@ -16,6 +16,7 @@ import (
 func TestGetInvestmentTransactionUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.Id(1)
 	accountId := domain.Id(7)
 	investmentId := domain.NewId()
 	txId := domain.NewId()
@@ -27,13 +28,14 @@ func TestGetInvestmentTransactionUseCase(t *testing.T) {
 		getter.GetReturns(&tx, nil)
 		useCase := investmenttransaction.NewGetInvestmentTransactionUseCase(&getter, logger)
 
-		dto, err := useCase.Execute(ctx, accountId, investmentId, txId)
+		dto, err := useCase.Execute(ctx, userId, accountId, investmentId, txId)
 		require.NoError(t, err)
 		require.Equal(t, txId, dto.Id)
 		require.Equal(t, domain.Money(50000), dto.Amount)
 
-		ctxArg, calledAccountId, calledInvestmentId, calledId := getter.GetArgsForCall(0)
+		ctxArg, calledUserId, calledAccountId, calledInvestmentId, calledId := getter.GetArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, accountId, calledAccountId)
 		require.Equal(t, investmentId, calledInvestmentId)
 		require.Equal(t, txId, calledId)
@@ -44,7 +46,7 @@ func TestGetInvestmentTransactionUseCase(t *testing.T) {
 		getter.GetReturns(nil, app_errors.NewResourceNotFoundError("InvestmentTransaction", txId.String()))
 		useCase := investmenttransaction.NewGetInvestmentTransactionUseCase(&getter, logger)
 
-		dto, err := useCase.Execute(ctx, accountId, investmentId, txId)
+		dto, err := useCase.Execute(ctx, userId, accountId, investmentId, txId)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("InvestmentTransaction", txId.String()))
 		require.Nil(t, dto)
 	})

@@ -10,7 +10,7 @@ import (
 )
 
 type FakeInvestmentTransactionDeleter struct {
-	DeleteStub        func(context.Context, domain.Id, domain.Id, domain.Id) error
+	DeleteStub        func(context.Context, domain.Id, domain.Id, domain.Id, domain.Id) error
 	deleteMutex       sync.RWMutex
 	deleteArgsForCall []FakeInvestmentTransactionDeleterDeleteArgs
 	deleteReturns     struct {
@@ -30,18 +30,19 @@ type FakeInvestmentTransactionDeleterDeleteArgs struct {
 	Arg2 domain.Id
 	Arg3 domain.Id
 	Arg4 domain.Id
+	Arg5 domain.Id
 }
 
-func (fake *FakeInvestmentTransactionDeleter) Delete(arg1 context.Context, arg2 domain.Id, arg3 domain.Id, arg4 domain.Id) error {
+func (fake *FakeInvestmentTransactionDeleter) Delete(arg1 context.Context, arg2 domain.Id, arg3 domain.Id, arg4 domain.Id, arg5 domain.Id) error {
 	fake.deleteMutex.Lock()
 	ret, specificReturn := fake.deleteReturnsOnCall[len(fake.deleteArgsForCall)]
-	fake.deleteArgsForCall = append(fake.deleteArgsForCall, FakeInvestmentTransactionDeleterDeleteArgs{arg1, arg2, arg3, arg4})
+	fake.deleteArgsForCall = append(fake.deleteArgsForCall, FakeInvestmentTransactionDeleterDeleteArgs{arg1, arg2, arg3, arg4, arg5})
 	stub := fake.DeleteStub
 	fakeReturns := fake.deleteReturns
-	fake.recordInvocation("Delete", []interface{}{arg1, arg2, arg3, arg4})
+	fake.recordInvocation("Delete", []interface{}{arg1, arg2, arg3, arg4, arg5})
 	fake.deleteMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2, arg3, arg4)
+		return stub(arg1, arg2, arg3, arg4, arg5)
 	}
 	if specificReturn {
 		return ret.result1
@@ -55,17 +56,17 @@ func (fake *FakeInvestmentTransactionDeleter) DeleteCallCount() int {
 	return len(fake.deleteArgsForCall)
 }
 
-func (fake *FakeInvestmentTransactionDeleter) DeleteCalls(stub func(context.Context, domain.Id, domain.Id, domain.Id) error) {
+func (fake *FakeInvestmentTransactionDeleter) DeleteCalls(stub func(context.Context, domain.Id, domain.Id, domain.Id, domain.Id) error) {
 	fake.deleteMutex.Lock()
 	defer fake.deleteMutex.Unlock()
 	fake.DeleteStub = stub
 }
 
-func (fake *FakeInvestmentTransactionDeleter) DeleteArgsForCall(i int) (context.Context, domain.Id, domain.Id, domain.Id) {
+func (fake *FakeInvestmentTransactionDeleter) DeleteArgsForCall(i int) (context.Context, domain.Id, domain.Id, domain.Id, domain.Id) {
 	fake.deleteMutex.RLock()
 	defer fake.deleteMutex.RUnlock()
 	argsForCall := fake.deleteArgsForCall[i]
-	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4, argsForCall.Arg5
 }
 
 func (fake *FakeInvestmentTransactionDeleter) DeleteArgs() []FakeInvestmentTransactionDeleterDeleteArgs {

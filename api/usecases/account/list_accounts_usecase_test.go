@@ -17,12 +17,13 @@ import (
 func TestListAccountsUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.NewId()
 
 	t.Run("returns a list of accounts", func(t *testing.T) {
 		accountLister := usecasesfakes.FakeAccountLister{}
-		bankA, err := domain.NewAccount(domain.NewId(), "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, time.Now())
+		bankA, err := domain.NewAccount(domain.NewId(), userId, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, time.Now())
 		require.NoError(t, err)
-		creditCardB, err := domain.NewAccount(domain.NewId(), "Credit Card B", domain.AccountTypeCreditCard, domain.CurrencyEUR, time.Now())
+		creditCardB, err := domain.NewAccount(domain.NewId(), userId, "Credit Card B", domain.AccountTypeCreditCard, domain.CurrencyEUR, time.Now())
 		require.NoError(t, err)
 		listAccounts := []domain.Account{bankA, creditCardB}
 		var listAccountDtos []dtos.AccountDto
@@ -32,13 +33,14 @@ func TestListAccountsUseCase(t *testing.T) {
 		accountLister.ListReturns(listAccounts, nil)
 		useCase := account.NewListAccountsUseCase(&accountLister, logger)
 
-		result, err := useCase.Execute(ctx)
+		result, err := useCase.Execute(ctx, userId)
 
 		require.NoError(t, err)
 		require.Equal(t, listAccountDtos, result)
 
-		calledCtx := accountLister.ListArgsForCall(0)
+		calledCtx, calledUserId := accountLister.ListArgsForCall(0)
 		require.Equal(t, ctx, calledCtx)
+		require.Equal(t, userId, calledUserId)
 	})
 
 	t.Run("returns an error if it fails to list accounts", func(t *testing.T) {
@@ -46,7 +48,7 @@ func TestListAccountsUseCase(t *testing.T) {
 		accountLister.ListReturns([]domain.Account{}, errors.New("oopsie"))
 		useCase := account.NewListAccountsUseCase(&accountLister, logger)
 
-		result, err := useCase.Execute(ctx)
+		result, err := useCase.Execute(ctx, userId)
 
 		require.Error(t, err, "oopsie")
 		require.Zero(t, len(result))

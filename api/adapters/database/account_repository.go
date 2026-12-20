@@ -27,7 +27,7 @@ func (r *AccountRepository) Create(ctx context.Context, account domain.Account) 
 	return &id, nil
 }
 
-func (r *AccountRepository) Update(ctx context.Context, id domain.Id, update domain.AccountPatch) error {
+func (r *AccountRepository) Update(ctx context.Context, userId, id domain.Id, update domain.AccountPatch) error {
 	assignments := map[string]interface{}{}
 	if update.Name != nil {
 		assignments["name"] = *update.Name
@@ -44,7 +44,7 @@ func (r *AccountRepository) Update(ctx context.Context, id domain.Id, update dom
 	if len(assignments) == 0 {
 		return nil
 	}
-	if rowsAffected, err := gorm.G[Account](r.db).Where("id = ?", id).Set(clause.Assignments(assignments)).Update(ctx); err != nil {
+	if rowsAffected, err := gorm.G[Account](r.db).Where("id = ? AND user_id = ?", id, userId).Set(clause.Assignments(assignments)).Update(ctx); err != nil {
 		return err
 	} else if rowsAffected == 0 {
 		return app_errors.NewResourceNotFoundError("Account", id.String())
@@ -52,8 +52,8 @@ func (r *AccountRepository) Update(ctx context.Context, id domain.Id, update dom
 	return nil
 }
 
-func (r *AccountRepository) Get(ctx context.Context, id domain.Id) (*domain.Account, error) {
-	if acc, err := gorm.G[Account](r.db).Where("id = ?", id).First(ctx); err != nil {
+func (r *AccountRepository) Get(ctx context.Context, userId, id domain.Id) (*domain.Account, error) {
+	if acc, err := gorm.G[Account](r.db).Where("id = ? AND user_id = ?", id, userId).First(ctx); err != nil {
 		return nil, app_errors.NewResourceNotFoundError("Account", id.String())
 	} else {
 		account := dbAccountToDomainAccount(acc)
@@ -61,8 +61,8 @@ func (r *AccountRepository) Get(ctx context.Context, id domain.Id) (*domain.Acco
 	}
 }
 
-func (r *AccountRepository) List(ctx context.Context) ([]domain.Account, error) {
-	accounts, err := gorm.G[Account](r.db).Find(ctx)
+func (r *AccountRepository) List(ctx context.Context, userId domain.Id) ([]domain.Account, error) {
+	accounts, err := gorm.G[Account](r.db).Where("user_id = ?", userId).Find(ctx)
 	if err != nil {
 		return []domain.Account{}, err
 	}
@@ -74,8 +74,13 @@ func (r *AccountRepository) List(ctx context.Context) ([]domain.Account, error) 
 	return modelAccounts, nil
 }
 
-func (r *AccountRepository) Delete(ctx context.Context, id domain.Id) error {
+func (r *AccountRepository) Delete(ctx context.Context, userId, id domain.Id) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// verify ownership first: the cascade below must never touch another
+		// user's data
+		if _, err := gorm.G[Account](tx).Where("id = ? AND user_id = ?", id, userId).First(ctx); err != nil {
+			return app_errors.NewResourceNotFoundError("Account", id.String())
+		}
 		// cascade: transactions of the account's investments, then the
 		// investments, the movements, and finally the account itself
 		if _, err := gorm.G[InvestmentTransaction](tx).
@@ -89,10 +94,8 @@ func (r *AccountRepository) Delete(ctx context.Context, id domain.Id) error {
 		if _, err := gorm.G[Movement](tx).Where("account_id = ?", id).Delete(ctx); err != nil {
 			return err
 		}
-		if rowsAffected, err := gorm.G[Account](tx).Where("id = ?", id).Delete(ctx); err != nil {
+		if _, err := gorm.G[Account](tx).Where("id = ?", id).Delete(ctx); err != nil {
 			return err
-		} else if rowsAffected == 0 {
-			return app_errors.NewResourceNotFoundError("Account", id.String())
 		}
 		return nil
 	})
@@ -101,6 +104,7 @@ func (r *AccountRepository) Delete(ctx context.Context, id domain.Id) error {
 func dbAccountToDomainAccount(account Account) domain.Account {
 	return domain.Account{
 		Id:        domain.Id(account.ID),
+		UserId:    domain.Id(account.UserId),
 		Name:      account.Name,
 		Type:      domain.AccountType(account.Type),
 		Currency:  account.Currency,
@@ -111,6 +115,7 @@ func dbAccountToDomainAccount(account Account) domain.Account {
 func domainAccountToDBAccount(modelAccount domain.Account) Account {
 	return Account{
 		ID:        uint(modelAccount.Id),
+		UserId:    uint(modelAccount.UserId),
 		Name:      modelAccount.Name,
 		Type:      DbAccountType(modelAccount.Type),
 		Currency:  modelAccount.Currency,

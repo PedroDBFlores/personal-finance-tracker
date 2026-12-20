@@ -17,6 +17,7 @@ import (
 func TestListMovementsUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.NewId()
 	accountId := domain.NewId()
 
 	t.Run("lists movements of an account", func(t *testing.T) {
@@ -38,14 +39,15 @@ func TestListMovementsUseCase(t *testing.T) {
 		lister.ListReturns(movements, nil)
 		useCase := movement.NewListMovementsUseCase(&lister, logger)
 
-		result, err := useCase.Execute(ctx, accountId)
+		result, err := useCase.Execute(ctx, userId, accountId)
 		require.NoError(t, err)
 		require.Len(t, result, 2)
 		require.Equal(t, dtos.NewMovementDto(movements[0]), result[0])
 		require.Equal(t, dtos.NewMovementDto(movements[1]), result[1])
 
-		ctxArg, calledAccountId := lister.ListArgsForCall(0)
+		ctxArg, calledUserId, calledAccountId := lister.ListArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, accountId, calledAccountId)
 	})
 
@@ -54,7 +56,7 @@ func TestListMovementsUseCase(t *testing.T) {
 		lister.ListReturns(nil, app_errors.NewResourceNotFoundError("Account", accountId.String()))
 		useCase := movement.NewListMovementsUseCase(&lister, logger)
 
-		result, err := useCase.Execute(ctx, accountId)
+		result, err := useCase.Execute(ctx, userId, accountId)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Account", accountId.String()))
 		require.Empty(t, result)
 	})

@@ -10,7 +10,7 @@ import (
 )
 
 type FakeMovementCreator struct {
-	CreateStub        func(context.Context, domain.Id, domain.Movement) (*domain.Id, error)
+	CreateStub        func(context.Context, domain.Id, domain.Id, domain.Movement) (*domain.Id, error)
 	createMutex       sync.RWMutex
 	createArgsForCall []FakeMovementCreatorCreateArgs
 	createReturns     struct {
@@ -30,19 +30,20 @@ type FakeMovementCreator struct {
 type FakeMovementCreatorCreateArgs struct {
 	Arg1 context.Context
 	Arg2 domain.Id
-	Arg3 domain.Movement
+	Arg3 domain.Id
+	Arg4 domain.Movement
 }
 
-func (fake *FakeMovementCreator) Create(arg1 context.Context, arg2 domain.Id, arg3 domain.Movement) (*domain.Id, error) {
+func (fake *FakeMovementCreator) Create(arg1 context.Context, arg2 domain.Id, arg3 domain.Id, arg4 domain.Movement) (*domain.Id, error) {
 	fake.createMutex.Lock()
 	ret, specificReturn := fake.createReturnsOnCall[len(fake.createArgsForCall)]
-	fake.createArgsForCall = append(fake.createArgsForCall, FakeMovementCreatorCreateArgs{arg1, arg2, arg3})
+	fake.createArgsForCall = append(fake.createArgsForCall, FakeMovementCreatorCreateArgs{arg1, arg2, arg3, arg4})
 	stub := fake.CreateStub
 	fakeReturns := fake.createReturns
-	fake.recordInvocation("Create", []interface{}{arg1, arg2, arg3})
+	fake.recordInvocation("Create", []interface{}{arg1, arg2, arg3, arg4})
 	fake.createMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2, arg3)
+		return stub(arg1, arg2, arg3, arg4)
 	}
 	if specificReturn {
 		return ret.result1, ret.result2
@@ -56,17 +57,17 @@ func (fake *FakeMovementCreator) CreateCallCount() int {
 	return len(fake.createArgsForCall)
 }
 
-func (fake *FakeMovementCreator) CreateCalls(stub func(context.Context, domain.Id, domain.Movement) (*domain.Id, error)) {
+func (fake *FakeMovementCreator) CreateCalls(stub func(context.Context, domain.Id, domain.Id, domain.Movement) (*domain.Id, error)) {
 	fake.createMutex.Lock()
 	defer fake.createMutex.Unlock()
 	fake.CreateStub = stub
 }
 
-func (fake *FakeMovementCreator) CreateArgsForCall(i int) (context.Context, domain.Id, domain.Movement) {
+func (fake *FakeMovementCreator) CreateArgsForCall(i int) (context.Context, domain.Id, domain.Id, domain.Movement) {
 	fake.createMutex.RLock()
 	defer fake.createMutex.RUnlock()
 	argsForCall := fake.createArgsForCall[i]
-	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4
 }
 
 func (fake *FakeMovementCreator) CreateArgs() []FakeMovementCreatorCreateArgs {

@@ -104,10 +104,15 @@ api/app_errors/         shared error types (e.g. ResourceNotFoundError)
   (`account_ports.go`, `movement_ports.go`). Each interface carries a
   `//counterfeiter:generate . XxxYyy` directive. Naming: `<Entity>Creator`,
   `<Entity>Updater`, `<Entity>Getter`, `<Entity>Lister`, `<Entity>Deleter`.
-  Methods take `ctx context.Context` first. Child entities are scoped by their parent id
+  Methods take `ctx context.Context` first, then `userId domain.Id` (except
+  `AccountCreator.Create`, where the userId rides inside `domain.Account.UserId`).
+  Child entities are scoped by their parent id
   (e.g. movement ports take `accountId`; investment-transaction ports take both
   `accountId` and `investmentId`, enforced in the repository via a subquery on
-  `investments.account_id`). Updates take a `<Entity>Patch` struct with
+  `investments.account_id`). All scoping is enforced in the repositories:
+  accounts filter on `user_id`, child rows via `account_id IN (SELECT id FROM
+  accounts WHERE user_id = ?)` (see `adapters/database/ownership.go`), and child
+  creates verify account ownership first. Updates take a `<Entity>Patch` struct with
   pointer fields (nil = leave unchanged) — partial updates.
 - Implementations live in `usecases/<entity>/`, one usecase per file:
   `<verb>_<entity>_usecase.go`, package `<entity>`. Struct `XxxUseCase` holds the ports
@@ -136,17 +141,24 @@ api/app_errors/         shared error types (e.g. ResourceNotFoundError)
   One handler per entity (`account_handler.go`, `movement_handler.go`); each handler
   exposes `Register(mux *http.ServeMux, prefix string)`, and `router.go`'s `NewRouter`
   wires the prefixes. Path params are read with `r.PathValue(name)`.
-- Routes: `POST/GET /accounts`, `GET/PATCH/DELETE /accounts/{id}`, nested
+- Routes: `POST /auth/register`, `POST /auth/login` (open, issue JWTs);
+  `POST/GET /accounts`, `GET/PATCH/DELETE /accounts/{id}`, nested
   `POST/GET /accounts/{accountId}/movements`, `GET/PATCH/DELETE .../movements/{movementId}`,
   nested `POST/GET /accounts/{accountId}/investments`,
   `GET/PATCH/DELETE .../investments/{investmentId}` (numeric id param),
   and nested `.../investments/{investmentId}/transactions[/{transactionId}]`.
+  Everything except `/auth/*` sits behind `AuthMiddleware` (`auth_middleware.go`):
+  it validates the `Authorization: Bearer <jwt>` header (HS256, secret from the
+  `JWT_SECRET` env var) and carries the user id in the request context
+  (`ContextWithUserId` / `requireUserId` in `auth_context.go`); handlers read it
+  and pass it to the usecases. Missing/invalid tokens get 401.
 - Handlers depend on narrow interfaces matching the usecase `Execute` signatures
   (satisfied by the usecase structs). Request/response are JSON wire types defined in
   the handler file; money crosses the wire as a decimal string (`"25.99"`), converted
   with `domain.ParseMoney` / `Money.String()`. Empty money fields in transaction
   create requests mean zero (`parseMoneyParam`).
 - Error mapping: `ResourceNotFoundError` -> 404, invalid body/params -> 400,
+  `EmailAlreadyRegisteredError` -> 409, `InvalidCredentialsError` -> 401,
   anything else -> 500; error responses are `{"error": "..."}`.
 - **Handler tests use the same pattern as usecase tests**: build the real usecase with a
   counterfeiter fake port (`account.NewCreateAccountUseCase(&usecasesfakes.FakeAccountCreator{}, logger)`),
@@ -207,6 +219,9 @@ go run ./cmd        # serve the API on :8080 (SQLite file: tracker.db)
 ## Housekeeping
 
 - Schema changes happen in `api/adapters/database/models.go` (AutoMigrate).
+- On startup, pre-auth accounts (`user_id = 0`) are attached to a legacy user so
+  existing local data keeps working (`api/cmd/migrate.go`); its credentials come
+  from `LEGACY_USER_EMAIL` / `LEGACY_USER_PASSWORD` (defaults logged as a warning).
 - The composition root in `api/cmd` opens SQLite directly via
   `gorm.Open(sqlite.Open("tracker.db"), ...)` + `AutoMigrate`.
 - `*.db` files are gitignored.

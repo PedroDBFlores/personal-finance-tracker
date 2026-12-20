@@ -10,7 +10,7 @@ import (
 )
 
 type FakeMovementGetter struct {
-	GetStub        func(context.Context, domain.Id, domain.Id) (*domain.Movement, error)
+	GetStub        func(context.Context, domain.Id, domain.Id, domain.Id) (*domain.Movement, error)
 	getMutex       sync.RWMutex
 	getArgsForCall []FakeMovementGetterGetArgs
 	getReturns     struct {
@@ -31,18 +31,19 @@ type FakeMovementGetterGetArgs struct {
 	Arg1 context.Context
 	Arg2 domain.Id
 	Arg3 domain.Id
+	Arg4 domain.Id
 }
 
-func (fake *FakeMovementGetter) Get(arg1 context.Context, arg2 domain.Id, arg3 domain.Id) (*domain.Movement, error) {
+func (fake *FakeMovementGetter) Get(arg1 context.Context, arg2 domain.Id, arg3 domain.Id, arg4 domain.Id) (*domain.Movement, error) {
 	fake.getMutex.Lock()
 	ret, specificReturn := fake.getReturnsOnCall[len(fake.getArgsForCall)]
-	fake.getArgsForCall = append(fake.getArgsForCall, FakeMovementGetterGetArgs{arg1, arg2, arg3})
+	fake.getArgsForCall = append(fake.getArgsForCall, FakeMovementGetterGetArgs{arg1, arg2, arg3, arg4})
 	stub := fake.GetStub
 	fakeReturns := fake.getReturns
-	fake.recordInvocation("Get", []interface{}{arg1, arg2, arg3})
+	fake.recordInvocation("Get", []interface{}{arg1, arg2, arg3, arg4})
 	fake.getMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2, arg3)
+		return stub(arg1, arg2, arg3, arg4)
 	}
 	if specificReturn {
 		return ret.result1, ret.result2
@@ -56,17 +57,17 @@ func (fake *FakeMovementGetter) GetCallCount() int {
 	return len(fake.getArgsForCall)
 }
 
-func (fake *FakeMovementGetter) GetCalls(stub func(context.Context, domain.Id, domain.Id) (*domain.Movement, error)) {
+func (fake *FakeMovementGetter) GetCalls(stub func(context.Context, domain.Id, domain.Id, domain.Id) (*domain.Movement, error)) {
 	fake.getMutex.Lock()
 	defer fake.getMutex.Unlock()
 	fake.GetStub = stub
 }
 
-func (fake *FakeMovementGetter) GetArgsForCall(i int) (context.Context, domain.Id, domain.Id) {
+func (fake *FakeMovementGetter) GetArgsForCall(i int) (context.Context, domain.Id, domain.Id, domain.Id) {
 	fake.getMutex.RLock()
 	defer fake.getMutex.RUnlock()
 	argsForCall := fake.getArgsForCall[i]
-	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4
 }
 
 func (fake *FakeMovementGetter) GetArgs() []FakeMovementGetterGetArgs {

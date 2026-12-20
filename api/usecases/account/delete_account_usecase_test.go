@@ -15,6 +15,7 @@ import (
 func TestDeleteAccountUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.NewId()
 	id := domain.NewId()
 
 	t.Run("deletes an account successfully", func(t *testing.T) {
@@ -22,11 +23,12 @@ func TestDeleteAccountUseCase(t *testing.T) {
 		accountDeleter.DeleteReturns(nil)
 		useCase := account.NewDeleteAccountUseCase(&accountDeleter, logger)
 
-		err := useCase.Execute(ctx, id)
+		err := useCase.Execute(ctx, userId, id)
 		require.NoError(t, err)
 
-		ctxArg, calledId := accountDeleter.DeleteArgsForCall(0)
+		ctxArg, calledUserId, calledId := accountDeleter.DeleteArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, id, calledId)
 	})
 
@@ -35,7 +37,7 @@ func TestDeleteAccountUseCase(t *testing.T) {
 		accountDeleter.DeleteReturns(app_errors.NewResourceNotFoundError("Account", id.String()))
 		useCase := account.NewDeleteAccountUseCase(&accountDeleter, logger)
 
-		err := useCase.Execute(ctx, id)
+		err := useCase.Execute(ctx, userId, id)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Account", id.String()))
 	})
 }

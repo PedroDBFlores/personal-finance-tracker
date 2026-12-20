@@ -10,7 +10,7 @@ import (
 )
 
 type FakeAccountDeleter struct {
-	DeleteStub        func(context.Context, domain.Id) error
+	DeleteStub        func(context.Context, domain.Id, domain.Id) error
 	deleteMutex       sync.RWMutex
 	deleteArgsForCall []FakeAccountDeleterDeleteArgs
 	deleteReturns     struct {
@@ -28,18 +28,19 @@ type FakeAccountDeleter struct {
 type FakeAccountDeleterDeleteArgs struct {
 	Arg1 context.Context
 	Arg2 domain.Id
+	Arg3 domain.Id
 }
 
-func (fake *FakeAccountDeleter) Delete(arg1 context.Context, arg2 domain.Id) error {
+func (fake *FakeAccountDeleter) Delete(arg1 context.Context, arg2 domain.Id, arg3 domain.Id) error {
 	fake.deleteMutex.Lock()
 	ret, specificReturn := fake.deleteReturnsOnCall[len(fake.deleteArgsForCall)]
-	fake.deleteArgsForCall = append(fake.deleteArgsForCall, FakeAccountDeleterDeleteArgs{arg1, arg2})
+	fake.deleteArgsForCall = append(fake.deleteArgsForCall, FakeAccountDeleterDeleteArgs{arg1, arg2, arg3})
 	stub := fake.DeleteStub
 	fakeReturns := fake.deleteReturns
-	fake.recordInvocation("Delete", []interface{}{arg1, arg2})
+	fake.recordInvocation("Delete", []interface{}{arg1, arg2, arg3})
 	fake.deleteMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2)
+		return stub(arg1, arg2, arg3)
 	}
 	if specificReturn {
 		return ret.result1
@@ -53,17 +54,17 @@ func (fake *FakeAccountDeleter) DeleteCallCount() int {
 	return len(fake.deleteArgsForCall)
 }
 
-func (fake *FakeAccountDeleter) DeleteCalls(stub func(context.Context, domain.Id) error) {
+func (fake *FakeAccountDeleter) DeleteCalls(stub func(context.Context, domain.Id, domain.Id) error) {
 	fake.deleteMutex.Lock()
 	defer fake.deleteMutex.Unlock()
 	fake.DeleteStub = stub
 }
 
-func (fake *FakeAccountDeleter) DeleteArgsForCall(i int) (context.Context, domain.Id) {
+func (fake *FakeAccountDeleter) DeleteArgsForCall(i int) (context.Context, domain.Id, domain.Id) {
 	fake.deleteMutex.RLock()
 	defer fake.deleteMutex.RUnlock()
 	argsForCall := fake.deleteArgsForCall[i]
-	return argsForCall.Arg1, argsForCall.Arg2
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
 }
 
 func (fake *FakeAccountDeleter) DeleteArgs() []FakeAccountDeleterDeleteArgs {

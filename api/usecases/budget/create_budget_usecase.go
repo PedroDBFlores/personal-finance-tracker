@@ -18,7 +18,7 @@ func NewCreateBudgetUseCase(creator usecases.BudgetCreator, logger *zap.Logger) 
 	return CreateBudgetUseCase{creator, logger}
 }
 
-func (u *CreateBudgetUseCase) Execute(ctx context.Context, accountId domain.Id, dto dtos.CreateBudgetDto) (*domain.Id, error) {
+func (u *CreateBudgetUseCase) Execute(ctx context.Context, userId domain.Id, accountId domain.Id, dto dtos.CreateBudgetDto) (*domain.Id, error) {
 	ym, err := domain.NewYearMonth(dto.Year, dto.Month)
 	if err != nil {
 		return nil, err
@@ -28,5 +28,5 @@ func (u *CreateBudgetUseCase) Execute(ctx context.Context, accountId domain.Id, 
 		return nil, err
 	}
 	u.logger.Debug("calling budget creator", zap.Any("budget", b))
-	return u.creator.Create(ctx, accountId, b)
+	return u.creator.Create(ctx, userId, accountId, b)
 }

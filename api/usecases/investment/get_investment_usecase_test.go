@@ -16,6 +16,7 @@ import (
 func TestGetInvestmentUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.Id(1)
 	accountId := domain.NewId()
 	investmentId := domain.NewId()
 
@@ -35,16 +36,18 @@ func TestGetInvestmentUseCase(t *testing.T) {
 		txLister.ListReturns([]domain.InvestmentTransaction{buy}, nil)
 		useCase := investment.NewGetInvestmentUseCase(&getter, &txLister, logger)
 
-		dto, err := useCase.Execute(ctx, accountId, investmentId)
+		dto, err := useCase.Execute(ctx, userId, accountId, investmentId)
 		require.NoError(t, err)
 		require.Equal(t, investmentId, dto.Id)
 		require.Equal(t, domain.Money(100000), dto.CurrentValue)
 
-		ctxArg, calledAccountId, calledId := getter.GetArgsForCall(0)
+		ctxArg, calledUserId, calledAccountId, calledId := getter.GetArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, accountId, calledAccountId)
 		require.Equal(t, investmentId, calledId)
-		_, calledListAccountId, calledInvestmentId := txLister.ListArgsForCall(0)
+		_, calledListUserId, calledListAccountId, calledInvestmentId := txLister.ListArgsForCall(0)
+		require.Equal(t, userId, calledListUserId)
 		require.Equal(t, accountId, calledListAccountId)
 		require.Equal(t, investmentId, calledInvestmentId)
 	})
@@ -55,7 +58,7 @@ func TestGetInvestmentUseCase(t *testing.T) {
 		getter.GetReturns(nil, app_errors.NewResourceNotFoundError("Investment", investmentId.String()))
 		useCase := investment.NewGetInvestmentUseCase(&getter, &txLister, logger)
 
-		dto, err := useCase.Execute(ctx, accountId, investmentId)
+		dto, err := useCase.Execute(ctx, userId, accountId, investmentId)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Investment", investmentId.String()))
 		require.Nil(t, dto)
 	})
@@ -68,7 +71,7 @@ func TestGetInvestmentUseCase(t *testing.T) {
 		txLister.ListReturns(nil, app_errors.NewResourceNotFoundError("InvestmentTransaction", "x"))
 		useCase := investment.NewGetInvestmentUseCase(&getter, &txLister, logger)
 
-		dto, err := useCase.Execute(ctx, accountId, investmentId)
+		dto, err := useCase.Execute(ctx, userId, accountId, investmentId)
 		require.Error(t, err)
 		require.Nil(t, dto)
 	})

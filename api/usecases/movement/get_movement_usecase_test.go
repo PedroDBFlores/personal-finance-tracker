@@ -17,6 +17,7 @@ import (
 func TestGetMovementUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.NewId()
 	accountId := domain.NewId()
 
 	t.Run("gets a movement by id", func(t *testing.T) {
@@ -27,12 +28,13 @@ func TestGetMovementUseCase(t *testing.T) {
 		getter.GetReturns(&mov, nil)
 		useCase := movement.NewGetMovementUseCase(&getter, logger)
 
-		result, err := useCase.Execute(ctx, accountId, mov.Id)
+		result, err := useCase.Execute(ctx, userId, accountId, mov.Id)
 		require.NoError(t, err)
 		require.Equal(t, dtos.NewMovementDto(mov), *result)
 
-		ctxArg, calledAccountId, calledId := getter.GetArgsForCall(0)
+		ctxArg, calledUserId, calledAccountId, calledId := getter.GetArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, accountId, calledAccountId)
 		require.Equal(t, mov.Id, calledId)
 	})
@@ -42,7 +44,7 @@ func TestGetMovementUseCase(t *testing.T) {
 		getter.GetReturns(nil, app_errors.NewResourceNotFoundError("Movement", "123"))
 		useCase := movement.NewGetMovementUseCase(&getter, logger)
 
-		result, err := useCase.Execute(ctx, accountId, domain.NewId())
+		result, err := useCase.Execute(ctx, userId, accountId, domain.NewId())
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Movement", "123"))
 		require.Nil(t, result)
 	})

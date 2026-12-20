@@ -48,7 +48,7 @@ func TestInvestmentHandlerCreate(t *testing.T) {
 		})
 
 		require.Equal(t, http.StatusCreated, rec.Code)
-		_, calledAccountId, modelInvestment := creator.CreateArgsForCall(0)
+		_, _, calledAccountId, modelInvestment := creator.CreateArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		require.Equal(t, "Vanguard ETF", modelInvestment.Name)
 		require.Equal(t, domain.ETF, modelInvestment.Type)
@@ -91,14 +91,15 @@ func TestInvestmentHandlerGet(t *testing.T) {
 		investmentId := domain.NewId()
 		inv := sampleInvestment(2, investmentId)
 		getter.GetReturns(&inv, nil)
-		buy, err := domain.NewInvestmentTransaction(domain.NewId(), investmentId, domain.Buy, 0, domain.Money(1000), domain.Money(10000), time.Now(), "Buy"); require.NoError(t, err)
+		buy, err := domain.NewInvestmentTransaction(domain.NewId(), investmentId, domain.Buy, 0, domain.Money(1000), domain.Money(10000), time.Now(), "Buy")
+		require.NoError(t, err)
 		txLister.ListReturns([]domain.InvestmentTransaction{buy}, nil)
 		r := newInvestmentRouter(nil, getter, nil, nil, nil, txLister)
 
 		rec := doRequest(t, r, http.MethodGet, "/accounts/2/investments/"+investmentId.String(), nil)
 
 		require.Equal(t, http.StatusOK, rec.Code)
-		_, calledAccountId, calledId := getter.GetArgsForCall(0)
+		_, _, calledAccountId, calledId := getter.GetArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		require.Equal(t, investmentId, calledId)
 		var resp map[string]any
@@ -138,7 +139,7 @@ func TestInvestmentHandlerList(t *testing.T) {
 		rec := doRequest(t, r, http.MethodGet, "/accounts/2/investments", nil)
 
 		require.Equal(t, http.StatusOK, rec.Code)
-		_, calledAccountId := lister.ListArgsForCall(0)
+		_, _, calledAccountId := lister.ListArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		var resp []map[string]any
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
@@ -156,7 +157,7 @@ func TestInvestmentHandlerUpdate(t *testing.T) {
 		rec := doRequest(t, r, http.MethodPatch, "/accounts/2/investments/"+investmentId.String(), map[string]string{"name": "Renamed ETF"})
 
 		require.Equal(t, http.StatusNoContent, rec.Code)
-		_, calledAccountId, calledId, patch := updater.UpdateArgsForCall(0)
+		_, _, calledAccountId, calledId, patch := updater.UpdateArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		require.Equal(t, investmentId, calledId)
 		require.NotNil(t, patch.Name)
@@ -173,7 +174,7 @@ func TestInvestmentHandlerUpdate(t *testing.T) {
 		rec := doRequest(t, r, http.MethodPatch, "/accounts/2/investments/"+investmentId.String(), map[string]string{"account_id": "3"})
 
 		require.Equal(t, http.StatusNoContent, rec.Code)
-		_, _, _, patch := updater.UpdateArgsForCall(0)
+		_, _, _, _, patch := updater.UpdateArgsForCall(0)
 		require.NotNil(t, patch.AccountId)
 		require.Equal(t, domain.Id(3), *patch.AccountId)
 	})
@@ -207,7 +208,7 @@ func TestInvestmentHandlerDelete(t *testing.T) {
 		rec := doRequest(t, r, http.MethodDelete, "/accounts/2/investments/"+investmentId.String(), nil)
 
 		require.Equal(t, http.StatusNoContent, rec.Code)
-		_, calledAccountId, calledId := deleter.DeleteArgsForCall(0)
+		_, _, calledAccountId, calledId := deleter.DeleteArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		require.Equal(t, investmentId, calledId)
 	})

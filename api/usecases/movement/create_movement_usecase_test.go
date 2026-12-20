@@ -17,6 +17,7 @@ import (
 func TestCreateMovementUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.NewId()
 	accountId := domain.NewId()
 	dto := dtos.NewCreateMovementDto("Salary", domain.Money(100000), domain.MovementTypeCredit, time.Now(), "Income")
 
@@ -26,12 +27,13 @@ func TestCreateMovementUseCase(t *testing.T) {
 		creator.CreateReturns(&randomId, nil)
 		useCase := movement.NewCreateMovementUseCase(&creator, logger)
 
-		id, err := useCase.Execute(ctx, accountId, dto)
+		id, err := useCase.Execute(ctx, userId, accountId, dto)
 		require.NoError(t, err)
 		require.Equal(t, randomId, *id)
 
-		ctxArg, calledAccountId, modelMovement := creator.CreateArgsForCall(0)
+		ctxArg, calledUserId, calledAccountId, modelMovement := creator.CreateArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, accountId, calledAccountId)
 		require.Equal(t, domain.Movement{
 			AccountId:   accountId,
@@ -48,7 +50,7 @@ func TestCreateMovementUseCase(t *testing.T) {
 		creator.CreateReturns(nil, app_errors.NewResourceNotFoundError("Movement", "123"))
 		useCase := movement.NewCreateMovementUseCase(&creator, logger)
 
-		id, err := useCase.Execute(ctx, accountId, dto)
+		id, err := useCase.Execute(ctx, userId, accountId, dto)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Movement", "123"))
 		require.Nil(t, id)
 	})

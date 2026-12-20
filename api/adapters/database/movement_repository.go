@@ -18,7 +18,10 @@ func NewMovementRepository(db *gorm.DB) MovementRepository {
 	return MovementRepository{db: db}
 }
 
-func (r *MovementRepository) Create(ctx context.Context, accountId domain.Id, movement domain.Movement) (*domain.Id, error) {
+func (r *MovementRepository) Create(ctx context.Context, userId, accountId domain.Id, movement domain.Movement) (*domain.Id, error) {
+	if err := ensureAccountOwned(ctx, r.db, userId, accountId); err != nil {
+		return nil, err
+	}
 	movement.AccountId = accountId
 	mov := domainMovementToDBMovement(movement)
 	if err := gorm.G[Movement](r.db).Create(ctx, &mov); err != nil {
@@ -28,7 +31,7 @@ func (r *MovementRepository) Create(ctx context.Context, accountId domain.Id, mo
 	return &id, nil
 }
 
-func (r *MovementRepository) Update(ctx context.Context, accountId, id domain.Id, update domain.MovementPatch) error {
+func (r *MovementRepository) Update(ctx context.Context, userId, accountId, id domain.Id, update domain.MovementPatch) error {
 	assignments := map[string]interface{}{}
 	if update.Description != nil {
 		assignments["description"] = *update.Description
@@ -49,7 +52,7 @@ func (r *MovementRepository) Update(ctx context.Context, accountId, id domain.Id
 		return nil
 	}
 	if rowsAffected, err := gorm.G[Movement](r.db).
-		Where("id = ? AND account_id = ?", id, accountId).
+		Where("id = ? AND account_id = ? AND "+accountOwnershipSubquery, id, accountId, userId).
 		Set(clause.Assignments(assignments)).Update(ctx); err != nil {
 		return err
 	} else if rowsAffected == 0 {
@@ -58,8 +61,8 @@ func (r *MovementRepository) Update(ctx context.Context, accountId, id domain.Id
 	return nil
 }
 
-func (r *MovementRepository) Get(ctx context.Context, accountId, id domain.Id) (*domain.Movement, error) {
-	if mov, err := gorm.G[Movement](r.db).Where("id = ? AND account_id = ?", id, accountId).First(ctx); err != nil {
+func (r *MovementRepository) Get(ctx context.Context, userId, accountId, id domain.Id) (*domain.Movement, error) {
+	if mov, err := gorm.G[Movement](r.db).Where("id = ? AND account_id = ? AND "+accountOwnershipSubquery, id, accountId, userId).First(ctx); err != nil {
 		return nil, app_errors.NewResourceNotFoundError("Movement", id.String())
 	} else {
 		movement, err := dbMovementToDomainMovement(mov)
@@ -70,8 +73,8 @@ func (r *MovementRepository) Get(ctx context.Context, accountId, id domain.Id) (
 	}
 }
 
-func (r *MovementRepository) List(ctx context.Context, accountId domain.Id) ([]domain.Movement, error) {
-	movements, err := gorm.G[Movement](r.db).Where("account_id = ?", accountId).Find(ctx)
+func (r *MovementRepository) List(ctx context.Context, userId, accountId domain.Id) ([]domain.Movement, error) {
+	movements, err := gorm.G[Movement](r.db).Where("account_id = ? AND "+accountOwnershipSubquery, accountId, userId).Find(ctx)
 	if err != nil {
 		return []domain.Movement{}, err
 	}
@@ -87,14 +90,14 @@ func (r *MovementRepository) List(ctx context.Context, accountId domain.Id) ([]d
 	return modelMovements, nil
 }
 
-func (r *MovementRepository) ListMonths(ctx context.Context, accountId domain.Id) ([]domain.YearMonth, error) {
+func (r *MovementRepository) ListMonths(ctx context.Context, userId, accountId domain.Id) ([]domain.YearMonth, error) {
 	var rows []struct {
 		Year  int
 		Month int
 	}
 	err := r.db.WithContext(ctx).Model(&Movement{}).
 		Select("CAST(strftime('%Y', date) AS INTEGER) AS year, CAST(strftime('%m', date) AS INTEGER) AS month").
-		Where("account_id = ?", accountId).
+		Where("account_id = ? AND "+accountOwnershipSubquery, accountId, userId).
 		Group("year, month").
 		Order("year DESC, month DESC").
 		Scan(&rows).Error
@@ -108,11 +111,11 @@ func (r *MovementRepository) ListMonths(ctx context.Context, accountId domain.Id
 	return months, nil
 }
 
-func (r *MovementRepository) ListByMonth(ctx context.Context, accountId domain.Id, year, month int) ([]domain.Movement, error) {
+func (r *MovementRepository) ListByMonth(ctx context.Context, userId, accountId domain.Id, year, month int) ([]domain.Movement, error) {
 	yearStr := fmt.Sprintf("%04d", year)
 	monthStr := fmt.Sprintf("%02d", month)
 	movements, err := gorm.G[Movement](r.db).
-		Where("account_id = ? AND strftime('%Y', date) = ? AND strftime('%m', date) = ?", accountId, yearStr, monthStr).
+		Where("account_id = ? AND "+accountOwnershipSubquery+" AND strftime('%Y', date) = ? AND strftime('%m', date) = ?", accountId, userId, yearStr, monthStr).
 		Order("date ASC").
 		Find(ctx)
 	if err != nil {
@@ -129,8 +132,8 @@ func (r *MovementRepository) ListByMonth(ctx context.Context, accountId domain.I
 	return result, nil
 }
 
-func (r *MovementRepository) Delete(ctx context.Context, accountId, id domain.Id) error {
-	if rowsAffected, err := gorm.G[Movement](r.db).Where("id = ? AND account_id = ?", id, accountId).Delete(ctx); err != nil {
+func (r *MovementRepository) Delete(ctx context.Context, userId, accountId, id domain.Id) error {
+	if rowsAffected, err := gorm.G[Movement](r.db).Where("id = ? AND account_id = ? AND "+accountOwnershipSubquery, id, accountId, userId).Delete(ctx); err != nil {
 		return err
 	} else if rowsAffected == 0 {
 		return app_errors.NewResourceNotFoundError("Movement", id.String())

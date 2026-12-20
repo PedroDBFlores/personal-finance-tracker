@@ -16,6 +16,7 @@ import (
 func TestCreateBudgetUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.Id(1)
 	accountId := domain.NewId()
 	dto := dtos.NewCreateBudgetDto("Groceries", 2025, 3, domain.Money(40000))
 
@@ -25,12 +26,13 @@ func TestCreateBudgetUseCase(t *testing.T) {
 		creator.CreateReturns(&randomId, nil)
 		useCase := budget.NewCreateBudgetUseCase(&creator, logger)
 
-		id, err := useCase.Execute(ctx, accountId, dto)
+		id, err := useCase.Execute(ctx, userId, accountId, dto)
 		require.NoError(t, err)
 		require.Equal(t, randomId, *id)
 
-		ctxArg, calledAccountId, modelBudget := creator.CreateArgsForCall(0)
+		ctxArg, calledUserId, calledAccountId, modelBudget := creator.CreateArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, accountId, calledAccountId)
 		require.Equal(t, domain.Budget{
 			AccountId: accountId,
@@ -44,7 +46,7 @@ func TestCreateBudgetUseCase(t *testing.T) {
 		creator := usecasesfakes.FakeBudgetCreator{}
 		useCase := budget.NewCreateBudgetUseCase(&creator, logger)
 
-		id, err := useCase.Execute(ctx, accountId, dtos.NewCreateBudgetDto("Groceries", 2025, 13, domain.Money(40000)))
+		id, err := useCase.Execute(ctx, userId, accountId, dtos.NewCreateBudgetDto("Groceries", 2025, 13, domain.Money(40000)))
 		require.ErrorIs(t, err, domain.ErrInvalidMonth)
 		require.Nil(t, id)
 		require.Equal(t, 0, creator.CreateCallCount())
@@ -55,7 +57,7 @@ func TestCreateBudgetUseCase(t *testing.T) {
 		creator.CreateReturns(nil, app_errors.NewResourceNotFoundError("Budget", "123"))
 		useCase := budget.NewCreateBudgetUseCase(&creator, logger)
 
-		id, err := useCase.Execute(ctx, accountId, dto)
+		id, err := useCase.Execute(ctx, userId, accountId, dto)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Budget", "123"))
 		require.Nil(t, id)
 	})

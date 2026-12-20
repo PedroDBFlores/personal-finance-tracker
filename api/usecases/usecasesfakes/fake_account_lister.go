@@ -10,7 +10,7 @@ import (
 )
 
 type FakeAccountLister struct {
-	ListStub        func(context.Context) ([]domain.Account, error)
+	ListStub        func(context.Context, domain.Id) ([]domain.Account, error)
 	listMutex       sync.RWMutex
 	listArgsForCall []FakeAccountListerListArgs
 	listReturns     struct {
@@ -29,18 +29,19 @@ type FakeAccountLister struct {
 // FakeAccountListerListArgs holds the arguments of one call to List.
 type FakeAccountListerListArgs struct {
 	Arg1 context.Context
+	Arg2 domain.Id
 }
 
-func (fake *FakeAccountLister) List(arg1 context.Context) ([]domain.Account, error) {
+func (fake *FakeAccountLister) List(arg1 context.Context, arg2 domain.Id) ([]domain.Account, error) {
 	fake.listMutex.Lock()
 	ret, specificReturn := fake.listReturnsOnCall[len(fake.listArgsForCall)]
-	fake.listArgsForCall = append(fake.listArgsForCall, FakeAccountListerListArgs{arg1})
+	fake.listArgsForCall = append(fake.listArgsForCall, FakeAccountListerListArgs{arg1, arg2})
 	stub := fake.ListStub
 	fakeReturns := fake.listReturns
-	fake.recordInvocation("List", []interface{}{arg1})
+	fake.recordInvocation("List", []interface{}{arg1, arg2})
 	fake.listMutex.Unlock()
 	if stub != nil {
-		return stub(arg1)
+		return stub(arg1, arg2)
 	}
 	if specificReturn {
 		return ret.result1, ret.result2
@@ -54,17 +55,17 @@ func (fake *FakeAccountLister) ListCallCount() int {
 	return len(fake.listArgsForCall)
 }
 
-func (fake *FakeAccountLister) ListCalls(stub func(context.Context) ([]domain.Account, error)) {
+func (fake *FakeAccountLister) ListCalls(stub func(context.Context, domain.Id) ([]domain.Account, error)) {
 	fake.listMutex.Lock()
 	defer fake.listMutex.Unlock()
 	fake.ListStub = stub
 }
 
-func (fake *FakeAccountLister) ListArgsForCall(i int) context.Context {
+func (fake *FakeAccountLister) ListArgsForCall(i int) (context.Context, domain.Id) {
 	fake.listMutex.RLock()
 	defer fake.listMutex.RUnlock()
 	argsForCall := fake.listArgsForCall[i]
-	return argsForCall.Arg1
+	return argsForCall.Arg1, argsForCall.Arg2
 }
 
 func (fake *FakeAccountLister) ListArgs() []FakeAccountListerListArgs {

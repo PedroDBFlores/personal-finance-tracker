@@ -47,7 +47,7 @@ func TestBudgetHandlerCreate(t *testing.T) {
 		})
 
 		require.Equal(t, http.StatusCreated, rec.Code)
-		_, calledAccountId, modelBudget := creator.CreateArgsForCall(0)
+		_, _, calledAccountId, modelBudget := creator.CreateArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		require.Equal(t, "Groceries", modelBudget.Category)
 		require.Equal(t, domain.YearMonth{Year: 2025, Month: 3}, modelBudget.Month)
@@ -107,7 +107,7 @@ func TestBudgetHandlerGet(t *testing.T) {
 		rec := doRequest(t, r, http.MethodGet, "/accounts/2/budgets/1", nil)
 
 		require.Equal(t, http.StatusOK, rec.Code)
-		_, calledAccountId, calledId := getter.GetArgsForCall(0)
+		_, _, calledAccountId, calledId := getter.GetArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		require.Equal(t, domain.Id(1), calledId)
 		var resp map[string]any
@@ -136,7 +136,7 @@ func TestBudgetHandlerList(t *testing.T) {
 		rec := doRequest(t, r, http.MethodGet, "/accounts/2/budgets", nil)
 
 		require.Equal(t, http.StatusOK, rec.Code)
-		_, calledAccountId := lister.ListArgsForCall(0)
+		_, _, calledAccountId := lister.ListArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		var resp []map[string]any
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
@@ -155,7 +155,7 @@ func TestBudgetHandlerUpdate(t *testing.T) {
 		rec := doRequest(t, r, http.MethodPatch, "/accounts/2/budgets/1", map[string]any{"amount": "500.00"})
 
 		require.Equal(t, http.StatusNoContent, rec.Code)
-		_, calledAccountId, calledId, patch := updater.UpdateArgsForCall(0)
+		_, _, calledAccountId, calledId, patch := updater.UpdateArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		require.Equal(t, domain.Id(1), calledId)
 		require.NotNil(t, patch.Amount)
@@ -172,7 +172,7 @@ func TestBudgetHandlerUpdate(t *testing.T) {
 		rec := doRequest(t, r, http.MethodPatch, "/accounts/2/budgets/1", map[string]any{"year": 2025, "month": 4})
 
 		require.Equal(t, http.StatusNoContent, rec.Code)
-		_, _, _, patch := updater.UpdateArgsForCall(0)
+		_, _, _, _, patch := updater.UpdateArgsForCall(0)
 		require.NotNil(t, patch.Month)
 		require.Equal(t, domain.YearMonth{Year: 2025, Month: 4}, *patch.Month)
 	})
@@ -196,7 +196,7 @@ func TestBudgetHandlerDelete(t *testing.T) {
 		rec := doRequest(t, r, http.MethodDelete, "/accounts/2/budgets/1", nil)
 
 		require.Equal(t, http.StatusNoContent, rec.Code)
-		_, calledAccountId, calledId := deleter.DeleteArgsForCall(0)
+		_, _, calledAccountId, calledId := deleter.DeleteArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		require.Equal(t, domain.Id(1), calledId)
 	})

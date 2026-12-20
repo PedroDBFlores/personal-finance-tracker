@@ -17,6 +17,7 @@ import (
 func TestCreateInvestmentUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.Id(1)
 	accountId := domain.NewId()
 	dto := dtos.NewCreateInvestmentDto("Vanguard ETF", domain.ETF, domain.CurrencyUSD, time.Now(), nil)
 
@@ -26,12 +27,13 @@ func TestCreateInvestmentUseCase(t *testing.T) {
 		creator.CreateReturns(&randomId, nil)
 		useCase := investment.NewCreateInvestmentUseCase(&creator, logger)
 
-		id, err := useCase.Execute(ctx, accountId, dto)
+		id, err := useCase.Execute(ctx, userId, accountId, dto)
 		require.NoError(t, err)
 		require.Equal(t, randomId, *id)
 
-		ctxArg, calledAccountId, modelInvestment := creator.CreateArgsForCall(0)
+		ctxArg, calledUserId, calledAccountId, modelInvestment := creator.CreateArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, accountId, calledAccountId)
 		require.Equal(t, accountId, modelInvestment.AccountId)
 		require.Equal(t, domain.Id(0), modelInvestment.Id) // id assigned by the repository
@@ -46,7 +48,7 @@ func TestCreateInvestmentUseCase(t *testing.T) {
 		creator.CreateReturns(nil, app_errors.NewResourceNotFoundError("Investment", "123"))
 		useCase := investment.NewCreateInvestmentUseCase(&creator, logger)
 
-		id, err := useCase.Execute(ctx, accountId, dto)
+		id, err := useCase.Execute(ctx, userId, accountId, dto)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Investment", "123"))
 		require.Nil(t, id)
 	})

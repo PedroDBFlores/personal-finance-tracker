@@ -18,8 +18,8 @@ func NewListInvestmentTransactionsUseCase(lister usecases.InvestmentTransactionL
 	return ListInvestmentTransactionsUseCase{lister, logger}
 }
 
-func (u *ListInvestmentTransactionsUseCase) Execute(ctx context.Context, accountId domain.Id, investmentId domain.Id) ([]dtos.InvestmentTransactionDto, error) {
-	result, err := u.lister.List(ctx, accountId, investmentId)
+func (u *ListInvestmentTransactionsUseCase) Execute(ctx context.Context, userId domain.Id, accountId domain.Id, investmentId domain.Id) ([]dtos.InvestmentTransactionDto, error) {
+	result, err := u.lister.List(ctx, userId, accountId, investmentId)
 	if err != nil {
 		return []dtos.InvestmentTransactionDto{}, err
 	}

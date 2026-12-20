@@ -18,8 +18,8 @@ func NewCreateAccountUseCase(creator usecases.AccountCreator, logger *zap.Logger
 	return CreateAccountUseCase{creator, logger}
 }
 
-func (u *CreateAccountUseCase) Execute(ctx context.Context, dto dtos.CreateAccountDto) (*domain.Id, error) {
-	account, err := domain.NewAccount(0, dto.Name, dto.Type, dto.Currency, dto.CreatedAt)
+func (u *CreateAccountUseCase) Execute(ctx context.Context, userId domain.Id, dto dtos.CreateAccountDto) (*domain.Id, error) {
+	account, err := domain.NewAccount(0, userId, dto.Name, dto.Type, dto.Currency, dto.CreatedAt)
 	if err != nil {
 		return nil, err
 	}

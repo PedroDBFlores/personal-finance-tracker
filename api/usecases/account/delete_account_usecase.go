@@ -17,7 +17,7 @@ func NewDeleteAccountUseCase(deleter usecases.AccountDeleter, logger *zap.Logger
 	return DeleteAccountUseCase{deleter, logger}
 }
 
-func (u *DeleteAccountUseCase) Execute(ctx context.Context, id domain.Id) error {
+func (u *DeleteAccountUseCase) Execute(ctx context.Context, userId, id domain.Id) error {
 	u.logger.Debug("calling account deleter", zap.Any("id", id))
-	return u.deleter.Delete(ctx, id)
+	return u.deleter.Delete(ctx, userId, id)
 }

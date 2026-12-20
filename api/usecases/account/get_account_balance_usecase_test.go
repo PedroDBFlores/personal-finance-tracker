@@ -24,6 +24,7 @@ func mustMoney(t *testing.T, s string) domain.Money {
 func TestGetAccountBalanceUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.Id(100)
 	now := time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)
 
 	t.Run("returns the balance combining movements and investments", func(t *testing.T) {
@@ -32,7 +33,7 @@ func TestGetAccountBalanceUseCase(t *testing.T) {
 		investmentLister := &usecasesfakes.FakeInvestmentLister{}
 		txLister := &usecasesfakes.FakeInvestmentTransactionLister{}
 
-		acc, err := domain.NewAccount(1, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, now)
+		acc, err := domain.NewAccount(1, userId, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, now)
 		require.NoError(t, err)
 		accountGetter.GetReturns(&acc, nil)
 
@@ -54,7 +55,7 @@ func TestGetAccountBalanceUseCase(t *testing.T) {
 		require.NoError(t, err)
 		withdraw, err := domain.NewInvestmentTransaction(12, 3, domain.Withdraw, mustMoney(t, "100.00"), 0, 0, now, "")
 		require.NoError(t, err)
-		txLister.ListStub = func(_ context.Context, _ domain.Id, investmentId domain.Id) ([]domain.InvestmentTransaction, error) {
+		txLister.ListStub = func(_ context.Context, _, _ domain.Id, investmentId domain.Id) ([]domain.InvestmentTransaction, error) {
 			switch investmentId {
 			case 2:
 				return []domain.InvestmentTransaction{buy}, nil
@@ -66,7 +67,7 @@ func TestGetAccountBalanceUseCase(t *testing.T) {
 
 		useCase := account.NewGetAccountBalanceUseCase(accountGetter, movementLister, investmentLister, txLister, logger)
 
-		result, err := useCase.Execute(ctx, 1)
+		result, err := useCase.Execute(ctx, userId, 1)
 
 		require.NoError(t, err)
 		require.NotNil(t, result)
@@ -76,11 +77,14 @@ func TestGetAccountBalanceUseCase(t *testing.T) {
 		require.Equal(t, mustMoney(t, "1400.00"), result.InvestmentsBalance)
 		require.Equal(t, mustMoney(t, "2374.01"), result.TotalBalance)
 
-		_, gotId := accountGetter.GetArgsForCall(0)
+		_, gotUserId, gotId := accountGetter.GetArgsForCall(0)
+		require.Equal(t, userId, gotUserId)
 		require.Equal(t, domain.Id(1), gotId)
-		_, listAccId := movementLister.ListArgsForCall(0)
+		_, listUserId, listAccId := movementLister.ListArgsForCall(0)
+		require.Equal(t, userId, listUserId)
 		require.Equal(t, domain.Id(1), listAccId)
-		_, invAccId := investmentLister.ListArgsForCall(0)
+		_, invUserId, invAccId := investmentLister.ListArgsForCall(0)
+		require.Equal(t, userId, invUserId)
 		require.Equal(t, domain.Id(1), invAccId)
 		require.Equal(t, 2, txLister.ListCallCount())
 	})
@@ -91,7 +95,7 @@ func TestGetAccountBalanceUseCase(t *testing.T) {
 		investmentLister := &usecasesfakes.FakeInvestmentLister{}
 		txLister := &usecasesfakes.FakeInvestmentTransactionLister{}
 
-		acc, err := domain.NewAccount(1, "Empty", domain.AccountTypeBank, domain.CurrencyUSD, now)
+		acc, err := domain.NewAccount(1, userId, "Empty", domain.AccountTypeBank, domain.CurrencyUSD, now)
 		require.NoError(t, err)
 		accountGetter.GetReturns(&acc, nil)
 		movementLister.ListReturns([]domain.Movement{}, nil)
@@ -99,7 +103,7 @@ func TestGetAccountBalanceUseCase(t *testing.T) {
 
 		useCase := account.NewGetAccountBalanceUseCase(accountGetter, movementLister, investmentLister, txLister, logger)
 
-		result, err := useCase.Execute(ctx, 1)
+		result, err := useCase.Execute(ctx, userId, 1)
 
 		require.NoError(t, err)
 		require.Equal(t, domain.Money(0), result.MovementsBalance)
@@ -118,7 +122,7 @@ func TestGetAccountBalanceUseCase(t *testing.T) {
 
 		useCase := account.NewGetAccountBalanceUseCase(accountGetter, movementLister, investmentLister, txLister, logger)
 
-		result, err := useCase.Execute(ctx, 9)
+		result, err := useCase.Execute(ctx, userId, 9)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Account", "9"))
 		require.Nil(t, result)
 		require.Equal(t, 0, movementLister.ListCallCount())
@@ -130,14 +134,14 @@ func TestGetAccountBalanceUseCase(t *testing.T) {
 		investmentLister := &usecasesfakes.FakeInvestmentLister{}
 		txLister := &usecasesfakes.FakeInvestmentTransactionLister{}
 
-		acc, err := domain.NewAccount(1, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, now)
+		acc, err := domain.NewAccount(1, userId, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, now)
 		require.NoError(t, err)
 		accountGetter.GetReturns(&acc, nil)
 		movementLister.ListReturns(nil, errors.New("db down"))
 
 		useCase := account.NewGetAccountBalanceUseCase(accountGetter, movementLister, investmentLister, txLister, logger)
 
-		result, err := useCase.Execute(ctx, 1)
+		result, err := useCase.Execute(ctx, userId, 1)
 		require.EqualError(t, err, "db down")
 		require.Nil(t, result)
 	})

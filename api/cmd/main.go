@@ -34,6 +34,7 @@ func main() {
 	}
 
 	userRepo := database.NewUserRepository(db)
+	migrateLegacyAccounts(db, userRepo, logger)
 	accountRepo := database.NewAccountRepository(db)
 	movementRepo := database.NewMovementRepository(db)
 	investmentRepo := database.NewInvestmentRepository(db)
@@ -92,7 +93,7 @@ func main() {
 	addr := ":8080"
 	logger.Info("Server is listening", zap.String("port", addr))
 	if err := http.ListenAndServe(addr,
-		rest.NewRouter(authHandler, accountHandler, movementHandler, investmentHandler, investmentTransactionHandler, budgetHandler)); err != nil {
+		rest.NewRouter(authHandler, accountHandler, movementHandler, investmentHandler, investmentTransactionHandler, budgetHandler, jwtSecret)); err != nil {
 		logger.Fatal("Server error", zap.Error(err))
 	}
 }

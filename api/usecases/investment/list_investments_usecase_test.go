@@ -16,6 +16,7 @@ import (
 func TestListInvestmentsUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.Id(1)
 	accountId := domain.NewId()
 
 	t.Run("lists investments with current values calculated from transactions", func(t *testing.T) {
@@ -30,14 +31,15 @@ func TestListInvestmentsUseCase(t *testing.T) {
 		txLister.ListReturns([]domain.InvestmentTransaction{deposit}, nil)
 		useCase := investment.NewListInvestmentsUseCase(&lister, &txLister, logger)
 
-		dtos, err := useCase.Execute(ctx, accountId)
+		dtos, err := useCase.Execute(ctx, userId, accountId)
 		require.NoError(t, err)
 		require.Len(t, dtos, 1)
 		require.Equal(t, "Savings", dtos[0].Name)
 		require.Equal(t, domain.Money(50000), dtos[0].CurrentValue)
 
-		ctxArg, calledAccountId := lister.ListArgsForCall(0)
+		ctxArg, calledUserId, calledAccountId := lister.ListArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, accountId, calledAccountId)
 	})
 
@@ -47,7 +49,7 @@ func TestListInvestmentsUseCase(t *testing.T) {
 		lister.ListReturns([]domain.Investment{}, nil)
 		useCase := investment.NewListInvestmentsUseCase(&lister, &txLister, logger)
 
-		dtos, err := useCase.Execute(ctx, accountId)
+		dtos, err := useCase.Execute(ctx, userId, accountId)
 		require.NoError(t, err)
 		require.Empty(t, dtos)
 	})
@@ -58,7 +60,7 @@ func TestListInvestmentsUseCase(t *testing.T) {
 		lister.ListReturns(nil, app_errors.NewResourceNotFoundError("Investment", "1"))
 		useCase := investment.NewListInvestmentsUseCase(&lister, &txLister, logger)
 
-		dtos, err := useCase.Execute(ctx, accountId)
+		dtos, err := useCase.Execute(ctx, userId, accountId)
 		require.Error(t, err)
 		require.Empty(t, dtos)
 	})

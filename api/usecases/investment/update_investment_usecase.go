@@ -17,7 +17,7 @@ func NewUpdateInvestmentUseCase(updater usecases.InvestmentUpdater, logger *zap.
 	return UpdateInvestmentUseCase{updater, logger}
 }
 
-func (u *UpdateInvestmentUseCase) Execute(ctx context.Context, accountId domain.Id, id domain.Id, update domain.InvestmentPatch) error {
+func (u *UpdateInvestmentUseCase) Execute(ctx context.Context, userId domain.Id, accountId domain.Id, id domain.Id, update domain.InvestmentPatch) error {
 	u.logger.Debug("updating investment", zap.Any("accountId", accountId), zap.Any("id", id), zap.Any("update", update))
-	return u.updater.Update(ctx, accountId, id, update)
+	return u.updater.Update(ctx, userId, accountId, id, update)
 }
