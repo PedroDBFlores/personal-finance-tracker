@@ -10,6 +10,7 @@ import {
   updateInvestment,
 } from "../api";
 import { RouterLink } from "../components/atoms/RouterLink";
+import { exportInvestmentTransactionsCsv } from "../csv";
 import { Badge } from "../components/atoms/Badge";
 import { EmptyState } from "../components/atoms/EmptyState";
 import { Loading } from "../components/atoms/Loading";
@@ -169,7 +170,22 @@ export default function InvestmentDetailPage() {
         </p>
       </Show>
       <div class="flex flex-col gap-2">
-        <h3 class="text-lg font-semibold">Transactions</h3>
+        <div class="flex justify-between items-center">
+          <h3 class="text-lg font-semibold">Transactions</h3>
+          <button
+            type="button"
+            class="btn-secondary"
+            onClick={() =>
+              void exportInvestmentTransactionsCsv(
+                params.id,
+                params.investmentId,
+                investment()?.name ?? "investment",
+              )
+            }
+          >
+            Export CSV
+          </button>
+        </div>
         <Show when={transactions()} fallback={<Loading label="Loading transactions..." />}>
           {(list) => (
             <Show when={list().length > 0} fallback={<EmptyState>No transactions yet</EmptyState>}>
