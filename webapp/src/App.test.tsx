@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@solidjs/testing-library";
 import { createRouter, memoryHistory } from "@solidjs/router";
 import { routes } from "./App";
+import { NavBar } from "./components/molecules/NavBar";
 import * as api from "./api";
 
 vi.mock("./api", async (importOriginal) => {
@@ -36,6 +37,8 @@ vi.mock("./api", async (importOriginal) => {
     createBudget: vi.fn(),
     updateBudget: vi.fn(),
     deleteBudget: vi.fn(),
+    login: vi.fn(),
+    register: vi.fn(),
   };
 });
 
@@ -82,6 +85,10 @@ function renderAt(path: string) {
 const tick = () => Promise.resolve();
 
 beforeEach(() => {
+  // auth state is real (localStorage-backed) in these tests: authenticate so
+  // the route guards let the existing tests through
+  api.setToken("test-token");
+  api.setUnauthorizedHandler(null);
   vi.mocked(api.listAccounts).mockResolvedValue(accounts);
   vi.mocked(api.getAccount).mockResolvedValue(accounts[0]);
   vi.mocked(api.getAccountBalance).mockImplementation((id: string) =>
@@ -588,5 +595,76 @@ describe("routing", () => {
         description: "",
       }),
     );
+  });
+});
+
+describe("auth", () => {
+  it("redirects to the login page when there is no token", async () => {
+    api.clearToken();
+    renderAt("/");
+
+    expect(await screen.findByRole("heading", { name: /log in/i })).toBeInTheDocument();
+    expect(api.listAccounts).not.toHaveBeenCalled();
+  });
+
+  it("logs in via the login page and lands on the accounts list", async () => {
+    api.clearToken();
+    vi.mocked(api.login).mockImplementation(async () => {
+      api.setToken("fresh-token");
+    });
+    renderAt("/login");
+
+    fireEvent.input(await screen.findByLabelText(/email/i), { target: { value: "pedro@example.com" } });
+    fireEvent.input(screen.getByLabelText(/password/i), { target: { value: "secret" } });
+    await tick();
+    fireEvent.click(screen.getByRole("button", { name: /log in/i }));
+
+    await waitFor(() => expect(api.login).toHaveBeenCalledWith("pedro@example.com", "secret"));
+    expect(await screen.findByText("Bank A")).toBeInTheDocument();
+  });
+
+  it("shows an error when login fails", async () => {
+    api.clearToken();
+    vi.mocked(api.login).mockRejectedValue(new api.ApiError(401, "invalid email or password"));
+    renderAt("/login");
+
+    fireEvent.input(await screen.findByLabelText(/email/i), { target: { value: "pedro@example.com" } });
+    fireEvent.input(screen.getByLabelText(/password/i), { target: { value: "wrong" } });
+    await tick();
+    fireEvent.click(screen.getByRole("button", { name: /log in/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("invalid email or password");
+  });
+
+  it("registers via the register page and goes to the login page", async () => {
+    api.clearToken();
+    vi.mocked(api.register).mockResolvedValue({ id: "9", email: "new@example.com" });
+    renderAt("/register");
+
+    fireEvent.input(await screen.findByLabelText(/email/i), { target: { value: "new@example.com" } });
+    fireEvent.input(screen.getByLabelText(/password/i), { target: { value: "secret" } });
+    await tick();
+    fireEvent.click(screen.getByRole("button", { name: /register/i }));
+
+    await waitFor(() => expect(api.register).toHaveBeenCalledWith("new@example.com", "secret"));
+    expect(await screen.findByRole("heading", { name: /log in/i })).toBeInTheDocument();
+  });
+
+  it("logs out from the NavBar and returns to the login page", async () => {
+    // renderAt mounts only the router; the NavBar lives in the App layout, so
+    // mount both to exercise the logout link
+    const Router = createRouter({ routes, history: memoryHistory("/") });
+    render(() => (
+      <>
+        <NavBar />
+        <Router />
+      </>
+    ));
+    expect(await screen.findByText("Bank A")).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole("link", { name: /log out/i }));
+
+    expect(api.getToken()).toBeNull();
+    expect(await screen.findByRole("heading", { name: /log in/i })).toBeInTheDocument();
   });
 });

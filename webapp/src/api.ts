@@ -1,3 +1,5 @@
+import { createSignal } from "solid-js";
+
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
 export class ApiError extends Error {
@@ -6,6 +8,75 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+// --- auth token ---
+
+const TOKEN_KEY = "token";
+
+// currentToken is a plain variable so getToken() is always synchronous and
+// up to date (Solid 2.0 flushes signal writes on a microtask, which would make
+// reads right after setToken/clearToken stale). tokenSignal exists only so
+// components (e.g. the NavBar logout link) react to login/logout.
+let currentToken: string | null = localStorage.getItem(TOKEN_KEY);
+const [tokenSignal, setTokenSignal] = createSignal<string | null>(currentToken);
+
+export function getToken(): string | null {
+  return currentToken;
+}
+
+// Reactive read for components; tracks the token signal.
+export function isAuthenticated(): boolean {
+  return tokenSignal() !== null;
+}
+
+export function setToken(token: string): void {
+  localStorage.setItem(TOKEN_KEY, token);
+  currentToken = token;
+  setTokenSignal(token);
+}
+
+export function clearToken(): void {
+  localStorage.removeItem(TOKEN_KEY);
+  currentToken = null;
+  setTokenSignal(null);
+}
+
+// Called when a data request comes back 401 (e.g. an expired token): the token
+// is cleared and this handler runs, so the app can send the user to /login.
+// Set by the route guard; null on the public auth pages.
+let onUnauthorized: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler;
+}
+
+export interface LoginResponse {
+  token: string;
+}
+
+export interface RegisterResponse {
+  id: string;
+  email: string;
+}
+
+export async function login(email: string, password: string): Promise<void> {
+  const res = await request<LoginResponse>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  setToken(res.token);
+}
+
+export function register(email: string, password: string): Promise<RegisterResponse> {
+  return request<RegisterResponse>("/auth/register", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export function logout(): void {
+  clearToken();
 }
 
 export interface Account {
@@ -44,10 +115,20 @@ export interface CreateMovementInput {
 export type UpdateMovementInput = Partial<CreateMovementInput>;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const token = getToken();
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
   const res = await fetch(`${API_URL}${path}`, {
-    headers: { "Content-Type": "application/json" },
     ...init,
+    headers: { ...headers, ...(init?.headers as Record<string, string> | undefined) },
   });
+  if (res.status === 401 && !path.startsWith("/auth/")) {
+    // expired/invalid token on a data request: drop it and surface the login prompt
+    clearToken();
+    onUnauthorized?.();
+  }
   if (!res.ok) {
     let message = `request failed with status ${res.status}`;
     try {

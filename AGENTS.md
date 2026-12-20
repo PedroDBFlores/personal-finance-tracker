@@ -25,9 +25,10 @@ webapp/src/pages/        one page component per route (AccountsPage, NewAccountP
 webapp/src/components/  UI components organized by atomic design (https://atomicdesign.bradfrost.com/chapter-2/):
   components/atoms/      single-purpose building blocks: RouterLink (<a href> wrapper — the Solid router
                          intercepts plain anchor clicks), Badge, Loading, EmptyState
-  components/molecules/  small composed units: NavBar (orange top bar, app name left), PageHeader
+  components/molecules/  small composed units: NavBar (orange top bar, app name left, logout link
+                         when authenticated), PageHeader
                          (title left + primary action right), ListRow (card row, content left / pills right,
-                         flex justify-between), FormField (label + input wrapper)
+                         flex justify-between), FormField (label + input wrapper), RequireAuth (route guard)
   components/organisms/  page-level compositions: AccountList (account rows + empty state)
   Each component has its own colocated <Name>.test.tsx.
 webapp/src/index.css     Tailwind CSS v4 (@import "tailwindcss") + @theme brand palette (brand-* = orange, the app's
@@ -36,7 +37,8 @@ webapp/src/**/*.test.ts(x)  vitest tests (jsdom); api client tests mock fetch, c
 ```
 
 - **Routing: @solidjs/router v2.** `App.tsx` exports the `routes` table; `AppRoutes` mounts
-  `createRouter({ routes })` (browser history by default). Routes: `/` accounts list,
+  `createRouter({ routes })` (browser history by default). Routes: `/login` and
+  `/register` (public auth pages), `/` accounts list,
   `/accounts/new` create account, `/accounts/:id` account detail with movements and
   investments, `/accounts/:id/movements/new` create movement,
   `/accounts/:id/investments/new` create investment,
@@ -47,6 +49,18 @@ webapp/src/**/*.test.ts(x)  vitest tests (jsdom); api client tests mock fetch, c
   maps `to` to `href`). Navigate with `useNavigate`; page params via `useParams`.
   In tests, mount the exported `routes` with a memory history:
   `createRouter({ routes, history: memoryHistory(path) })`.
+- **Auth.** `/login` and `/register` are public; every other route is wrapped with
+  `withAuth(...)` in `App.tsx`, which mounts `RequireAuth`
+  (`src/components/molecules/RequireAuth.tsx`) — no token means a redirect to `/login`.
+  The JWT lives in `localStorage` (`token` key) and is managed in `src/api.ts`:
+  `getToken()` (synchronous plain-variable read — Solid 2.0 flushes signal writes on a
+  microtask, so don't read auth state straight from the signal), `setToken`/`clearToken`,
+  `isAuthenticated()` (reactive read for components like the NavBar logout link),
+  `login`/`register`/`logout`. The `request()` wrapper adds the `Authorization: Bearer`
+  header and, on a 401 from a non-`/auth` path, clears the token and runs the handler
+  set via `setUnauthorizedHandler` (wired by `RequireAuth` to navigate to `/login`).
+  In `App.test.tsx` the `./api` mock keeps the auth functions real (localStorage-backed);
+  `beforeEach` calls `api.setToken("test-token")` so guards let tests through.
 - **UI kit: Tailwind CSS v4** (`tailwindcss` + `@tailwindcss/vite`, wired in `vite.config.ts`).
   Styling is utility classes in the JSX plus shared component classes (`btn-primary`, `input`,
   `card`, `badge`, `link`, ...) declared with `@layer components` + `@apply` in

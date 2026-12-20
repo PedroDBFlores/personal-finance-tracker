@@ -1,5 +1,6 @@
-import { createSignal } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { isDark, toggleTheme } from "../../theme";
+import { isAuthenticated, logout } from "../../api";
 import { RouterLink } from "../atoms/RouterLink";
 
 export function NavBar() {
@@ -15,9 +16,16 @@ export function NavBar() {
         <RouterLink to="/" class="text-lg font-semibold text-white hover:underline">
           Personal Finance Tracker
         </RouterLink>
-        <button type="button" aria-label="Toggle dark mode" class="text-white hover:underline text-sm" onClick={onToggle}>
-          {dark() ? "Light mode" : "Dark mode"}
-        </button>
+        <div class="flex items-center gap-4">
+          <Show when={isAuthenticated()}>
+            <RouterLink to="/login" onClick={logout} class="text-white hover:underline text-sm">
+              Log out
+            </RouterLink>
+          </Show>
+          <button type="button" aria-label="Toggle dark mode" class="text-white hover:underline text-sm" onClick={onToggle}>
+            {dark() ? "Light mode" : "Dark mode"}
+          </button>
+        </div>
       </div>
     </header>
   );

@@ -23,6 +23,13 @@ import {
   createInvestmentTransaction,
   updateInvestmentTransaction,
   deleteInvestmentTransaction,
+  login,
+  register,
+  logout,
+  getToken,
+  setToken,
+  clearToken,
+  setUnauthorizedHandler,
   ApiError,
 } from "./api";
 
@@ -307,5 +314,89 @@ describe("api client", () => {
       message: "resource Account with id 999 not found",
     });
     await expect(listAccounts()).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("auth", () => {
+  beforeEach(() => {
+    clearToken();
+    setUnauthorizedHandler(null);
+    localStorage.clear();
+  });
+
+  it("login posts credentials to /auth/login and stores the returned token", async () => {
+    const fetchMock = mockFetchOnce(200, { token: "jwt-token" });
+
+    await login("pedro@example.com", "secret");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${base}/auth/login`);
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual({ email: "pedro@example.com", password: "secret" });
+    expect(getToken()).toBe("jwt-token");
+    expect(localStorage.getItem("token")).toBe("jwt-token");
+  });
+
+  it("sends the stored token as a Bearer header on data requests", async () => {
+    setToken("jwt-token");
+    const fetchMock = mockFetchOnce(200, []);
+
+    await listAccounts();
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.headers).toMatchObject({ Authorization: "Bearer jwt-token" });
+  });
+
+  it("sends no Authorization header when there is no token", async () => {
+    const fetchMock = mockFetchOnce(200, []);
+
+    await listAccounts();
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.headers).not.toHaveProperty("Authorization");
+  });
+
+  it("register posts to /auth/register without storing a token", async () => {
+    const fetchMock = mockFetchOnce(201, { id: "1", email: "pedro@example.com" });
+
+    const res = await register("pedro@example.com", "secret");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${base}/auth/register`);
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual({ email: "pedro@example.com", password: "secret" });
+    expect(res).toEqual({ id: "1", email: "pedro@example.com" });
+    expect(getToken()).toBeNull();
+  });
+
+  it("logout clears the stored token", async () => {
+    setToken("jwt-token");
+
+    logout();
+
+    expect(getToken()).toBeNull();
+    expect(localStorage.getItem("token")).toBeNull();
+  });
+
+  it("a 401 on a data request clears the token and calls the unauthorized handler", async () => {
+    setToken("expired-token");
+    const onUnauthorized = vi.fn();
+    setUnauthorizedHandler(onUnauthorized);
+    mockFetchOnce(401, { error: "invalid or expired token" });
+
+    await expect(listAccounts()).rejects.toMatchObject({ status: 401 });
+
+    expect(getToken()).toBeNull();
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it("a 401 on /auth/login does not call the unauthorized handler", async () => {
+    const onUnauthorized = vi.fn();
+    setUnauthorizedHandler(onUnauthorized);
+    mockFetchOnce(401, { error: "invalid email or password" });
+
+    await expect(login("pedro@example.com", "wrong")).rejects.toMatchObject({ status: 401 });
+
+    expect(onUnauthorized).not.toHaveBeenCalled();
   });
 });

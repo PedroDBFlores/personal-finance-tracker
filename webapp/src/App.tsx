@@ -1,8 +1,13 @@
 import { createRouter } from "@solidjs/router";
 import type { RouteDefinition } from "@solidjs/router";
+import type { Component } from "solid-js";
+import { Dynamic } from "@solidjs/web";
 import { NavBar } from "./components/molecules/NavBar";
+import { RequireAuth } from "./components/molecules/RequireAuth";
 import AccountsPage from "./pages/AccountsPage";
 import DashboardPage from "./pages/DashboardPage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
 import NewAccountPage from "./pages/NewAccountPage";
 import EditAccountPage from "./pages/EditAccountPage";
 import AccountDetailPage from "./pages/AccountDetailPage";
@@ -16,26 +21,39 @@ import EditInvestmentTransactionPage from "./pages/EditInvestmentTransactionPage
 import NewBudgetPage from "./pages/NewBudgetPage";
 import EditBudgetPage from "./pages/EditBudgetPage";
 
+// Wraps a page so it only renders for authenticated users; everyone else is
+// redirected to /login by the guard.
+function withAuth(component: Component) {
+  return () => (
+    <RequireAuth>
+      <Dynamic component={component} />
+    </RequireAuth>
+  );
+}
+
 // The route table is exported separately so tests can mount it with a
 // memory history via createRouter({ routes, history: memoryHistory(path) }).
+// /login and /register are public; everything else requires a token.
 export const routes: RouteDefinition[] = [
-  { path: "/", component: AccountsPage },
-  { path: "/dashboard", component: DashboardPage },
-  { path: "/accounts/new", component: NewAccountPage },
-  { path: "/accounts/:id", component: AccountDetailPage },
-  { path: "/accounts/:id/edit", component: EditAccountPage },
-  { path: "/accounts/:id/movements/new", component: NewMovementPage },
-  { path: "/accounts/:id/movements/:movementId/edit", component: EditMovementPage },
-  { path: "/accounts/:id/investments/new", component: NewInvestmentPage },
-  { path: "/accounts/:id/investments/:investmentId", component: InvestmentDetailPage },
-  { path: "/accounts/:id/investments/:investmentId/edit", component: EditInvestmentPage },
-  { path: "/accounts/:id/investments/:investmentId/transactions/new", component: NewInvestmentTransactionPage },
+  { path: "/login", component: LoginPage },
+  { path: "/register", component: RegisterPage },
+  { path: "/", component: withAuth(AccountsPage) },
+  { path: "/dashboard", component: withAuth(DashboardPage) },
+  { path: "/accounts/new", component: withAuth(NewAccountPage) },
+  { path: "/accounts/:id", component: withAuth(AccountDetailPage) },
+  { path: "/accounts/:id/edit", component: withAuth(EditAccountPage) },
+  { path: "/accounts/:id/movements/new", component: withAuth(NewMovementPage) },
+  { path: "/accounts/:id/movements/:movementId/edit", component: withAuth(EditMovementPage) },
+  { path: "/accounts/:id/investments/new", component: withAuth(NewInvestmentPage) },
+  { path: "/accounts/:id/investments/:investmentId", component: withAuth(InvestmentDetailPage) },
+  { path: "/accounts/:id/investments/:investmentId/edit", component: withAuth(EditInvestmentPage) },
+  { path: "/accounts/:id/investments/:investmentId/transactions/new", component: withAuth(NewInvestmentTransactionPage) },
   {
     path: "/accounts/:id/investments/:investmentId/transactions/:transactionId/edit",
-    component: EditInvestmentTransactionPage,
+    component: withAuth(EditInvestmentTransactionPage),
   },
-  { path: "/accounts/:id/budgets/new", component: NewBudgetPage },
-  { path: "/accounts/:id/budgets/:budgetId/edit", component: EditBudgetPage },
+  { path: "/accounts/:id/budgets/new", component: withAuth(NewBudgetPage) },
+  { path: "/accounts/:id/budgets/:budgetId/edit", component: withAuth(EditBudgetPage) },
 ];
 
 export function AppRoutes() {
