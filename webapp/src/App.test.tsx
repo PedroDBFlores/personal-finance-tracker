@@ -422,6 +422,19 @@ describe("routing", () => {
     expect(api.listInvestmentTransactions).toHaveBeenCalledWith("1", "inv-1");
   });
 
+  it("exports the investment transactions to CSV when clicking Export CSV", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, {
+      createObjectURL: vi.fn(() => "blob:mock"),
+      revokeObjectURL: vi.fn(),
+    }));
+    renderAt("/accounts/1/investments/inv-1");
+    fireEvent.click(await screen.findByRole("button", { name: /export csv/i }));
+
+    await waitFor(() => expect(api.listInvestmentTransactions).toHaveBeenCalledWith("1", "inv-1"));
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled());
+    vi.unstubAllGlobals();
+  });
+
   it("investment detail page shows the P&L next to the current value", async () => {
     renderAt("/accounts/1/investments/inv-1");
 
