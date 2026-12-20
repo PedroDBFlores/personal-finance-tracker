@@ -259,5 +259,13 @@ func writeUsecaseError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusBadRequest, validation.Error())
 		return
 	}
+	if duplicate, ok := errors.AsType[app_errors.EmailAlreadyRegisteredError](err); ok {
+		writeError(w, http.StatusConflict, duplicate.Error())
+		return
+	}
+	if credentials, ok := errors.AsType[app_errors.InvalidCredentialsError](err); ok {
+		writeError(w, http.StatusUnauthorized, credentials.Error())
+		return
+	}
 	writeError(w, http.StatusInternalServerError, err.Error())
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/pedrodbflores/personal-finance-tracker/usecases/investment"
 	"github.com/pedrodbflores/personal-finance-tracker/usecases/investmenttransaction"
 	"github.com/pedrodbflores/personal-finance-tracker/usecases/movement"
+	"github.com/pedrodbflores/personal-finance-tracker/usecases/user"
 	"go.uber.org/zap"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -27,11 +28,12 @@ func main() {
 		logger.Fatal("failed to open database", zap.Error(err))
 		os.Exit(1)
 	}
-	if err := db.AutoMigrate(&database.Account{}, &database.Movement{}, &database.Investment{}, &database.InvestmentTransaction{}, &database.Budget{}); err != nil {
+	if err := db.AutoMigrate(&database.Account{}, &database.Movement{}, &database.Investment{}, &database.InvestmentTransaction{}, &database.Budget{}, &database.User{}); err != nil {
 		logger.Fatal("failed to migrate database", zap.Error(err))
 		os.Exit(1)
 	}
 
+	userRepo := database.NewUserRepository(db)
 	accountRepo := database.NewAccountRepository(db)
 	movementRepo := database.NewMovementRepository(db)
 	investmentRepo := database.NewInvestmentRepository(db)
@@ -71,6 +73,16 @@ func main() {
 	updateBudget := budget.NewUpdateBudgetUseCase(&budgetRepo, logger)
 	deleteBudget := budget.NewDeleteBudgetUseCase(&budgetRepo, logger)
 
+	registerUser := user.NewRegisterUserUseCase(&userRepo, &userRepo, logger)
+	loginUser := user.NewLoginUserUseCase(&userRepo, logger)
+
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		jwtSecret = "dev-secret-change-me"
+		logger.Warn("JWT_SECRET is not set, using the built-in development secret")
+	}
+
+	authHandler := rest.NewAuthHandler(&registerUser, &loginUser, jwtSecret, logger)
 	accountHandler := rest.NewAccountHandler(&createAccount, &getAccount, &listAccounts, &updateAccount, &deleteAccount, &getAccountBalance, logger)
 	movementHandler := rest.NewMovementHandler(&createMovement, &getMovement, &listMovements, &listMovementMonths, &listMovementsByMonth, &updateMovement, &deleteMovement, logger)
 	investmentHandler := rest.NewInvestmentHandler(&createInvestment, &getInvestment, &listInvestments, &updateInvestment, &deleteInvestment, logger)
@@ -80,7 +92,7 @@ func main() {
 	addr := ":8080"
 	logger.Info("Server is listening", zap.String("port", addr))
 	if err := http.ListenAndServe(addr,
-		rest.NewRouter(accountHandler, movementHandler, investmentHandler, investmentTransactionHandler, budgetHandler)); err != nil {
+		rest.NewRouter(authHandler, accountHandler, movementHandler, investmentHandler, investmentTransactionHandler, budgetHandler)); err != nil {
 		logger.Fatal("Server error", zap.Error(err))
 	}
 }
