@@ -90,7 +90,7 @@ func main() {
 	investmentTransactionHandler := rest.NewInvestmentTransactionHandler(&createInvestmentTransaction, &getInvestmentTransaction, &listInvestmentTransactions, &updateInvestmentTransaction, &deleteInvestmentTransaction, logger)
 	budgetHandler := rest.NewBudgetHandler(&createBudget, &getBudget, &listBudgets, &updateBudget, &deleteBudget, logger)
 
-	addr := ":8080"
+	addr := ":" + envOr("PORT", "8080")
 	logger.Info("Server is listening", zap.String("port", addr))
 	if err := http.ListenAndServe(addr,
 		rest.NewRouter(authHandler, accountHandler, movementHandler, investmentHandler, investmentTransactionHandler, budgetHandler, jwtSecret)); err != nil {
