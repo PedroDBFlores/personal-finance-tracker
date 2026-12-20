@@ -15,6 +15,7 @@ import (
 func TestDeleteMovementUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.NewId()
 	accountId := domain.NewId()
 	movementId := domain.NewId()
 
@@ -23,11 +24,12 @@ func TestDeleteMovementUseCase(t *testing.T) {
 		deleter.DeleteReturns(nil)
 		useCase := movement.NewDeleteMovementUseCase(&deleter, logger)
 
-		err := useCase.Execute(ctx, accountId, movementId)
+		err := useCase.Execute(ctx, userId, accountId, movementId)
 		require.NoError(t, err)
 
-		ctxArg, calledAccountId, calledId := deleter.DeleteArgsForCall(0)
+		ctxArg, calledUserId, calledAccountId, calledId := deleter.DeleteArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, accountId, calledAccountId)
 		require.Equal(t, movementId, calledId)
 	})
@@ -37,7 +39,7 @@ func TestDeleteMovementUseCase(t *testing.T) {
 		deleter.DeleteReturns(app_errors.NewResourceNotFoundError("Movement", movementId.String()))
 		useCase := movement.NewDeleteMovementUseCase(&deleter, logger)
 
-		err := useCase.Execute(ctx, accountId, movementId)
+		err := useCase.Execute(ctx, userId, accountId, movementId)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Movement", movementId.String()))
 	})
 }

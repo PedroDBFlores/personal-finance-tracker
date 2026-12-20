@@ -17,7 +17,7 @@ func NewDeleteMovementUseCase(deleter usecases.MovementDeleter, logger *zap.Logg
 	return DeleteMovementUseCase{deleter, logger}
 }
 
-func (u *DeleteMovementUseCase) Execute(ctx context.Context, accountId, id domain.Id) error {
+func (u *DeleteMovementUseCase) Execute(ctx context.Context, userId domain.Id, accountId, id domain.Id) error {
 	u.logger.Debug("deleting movement", zap.Any("accountId", accountId), zap.Any("id", id))
-	return u.deleter.Delete(ctx, accountId, id)
+	return u.deleter.Delete(ctx, userId, accountId, id)
 }

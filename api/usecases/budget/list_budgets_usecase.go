@@ -18,8 +18,8 @@ func NewListBudgetsUseCase(lister usecases.BudgetLister, logger *zap.Logger) Lis
 	return ListBudgetsUseCase{lister, logger}
 }
 
-func (u *ListBudgetsUseCase) Execute(ctx context.Context, accountId domain.Id) ([]dtos.BudgetDto, error) {
-	result, err := u.lister.List(ctx, accountId)
+func (u *ListBudgetsUseCase) Execute(ctx context.Context, userId domain.Id, accountId domain.Id) ([]dtos.BudgetDto, error) {
+	result, err := u.lister.List(ctx, userId, accountId)
 	if err != nil {
 		return []dtos.BudgetDto{}, err
 	}

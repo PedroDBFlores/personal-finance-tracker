@@ -15,6 +15,7 @@ import (
 func TestUpdateAccountUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.NewId()
 	update := domain.AccountPatch{
 		Name: ptr("New Name"),
 		Type: ptr(domain.AccountTypeBrokerage),
@@ -25,10 +26,13 @@ func TestUpdateAccountUseCase(t *testing.T) {
 		accountUpdater.UpdateReturns(nil)
 		useCase := account.NewUpdateAccountUseCase(&accountUpdater, logger)
 
-		err := useCase.Execute(ctx, 3, update)
+		err := useCase.Execute(ctx, userId, 3, update)
 		require.NoError(t, err)
 
-		_, _, patchArg := accountUpdater.UpdateArgsForCall(0)
+		ctxArg, calledUserId, calledId, patchArg := accountUpdater.UpdateArgsForCall(0)
+		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
+		require.Equal(t, domain.Id(3), calledId)
 		require.Equal(t, update.Name, patchArg.Name)
 		require.Equal(t, update.Type, patchArg.Type)
 	})
@@ -38,7 +42,7 @@ func TestUpdateAccountUseCase(t *testing.T) {
 		accountUpdater.UpdateReturns(app_errors.NewResourceNotFoundError("Account", "3"))
 		useCase := account.NewUpdateAccountUseCase(&accountUpdater, logger)
 
-		err := useCase.Execute(ctx, 3, update)
+		err := useCase.Execute(ctx, userId, 3, update)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Account", "3"))
 	})
 }

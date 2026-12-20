@@ -10,7 +10,7 @@ import (
 )
 
 type FakeBudgetLister struct {
-	ListStub        func(context.Context, domain.Id) ([]domain.Budget, error)
+	ListStub        func(context.Context, domain.Id, domain.Id) ([]domain.Budget, error)
 	listMutex       sync.RWMutex
 	listArgsForCall []FakeBudgetListerListArgs
 	listReturns     struct {
@@ -30,18 +30,19 @@ type FakeBudgetLister struct {
 type FakeBudgetListerListArgs struct {
 	Arg1 context.Context
 	Arg2 domain.Id
+	Arg3 domain.Id
 }
 
-func (fake *FakeBudgetLister) List(arg1 context.Context, arg2 domain.Id) ([]domain.Budget, error) {
+func (fake *FakeBudgetLister) List(arg1 context.Context, arg2 domain.Id, arg3 domain.Id) ([]domain.Budget, error) {
 	fake.listMutex.Lock()
 	ret, specificReturn := fake.listReturnsOnCall[len(fake.listArgsForCall)]
-	fake.listArgsForCall = append(fake.listArgsForCall, FakeBudgetListerListArgs{arg1, arg2})
+	fake.listArgsForCall = append(fake.listArgsForCall, FakeBudgetListerListArgs{arg1, arg2, arg3})
 	stub := fake.ListStub
 	fakeReturns := fake.listReturns
-	fake.recordInvocation("List", []interface{}{arg1, arg2})
+	fake.recordInvocation("List", []interface{}{arg1, arg2, arg3})
 	fake.listMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2)
+		return stub(arg1, arg2, arg3)
 	}
 	if specificReturn {
 		return ret.result1, ret.result2
@@ -55,17 +56,17 @@ func (fake *FakeBudgetLister) ListCallCount() int {
 	return len(fake.listArgsForCall)
 }
 
-func (fake *FakeBudgetLister) ListCalls(stub func(context.Context, domain.Id) ([]domain.Budget, error)) {
+func (fake *FakeBudgetLister) ListCalls(stub func(context.Context, domain.Id, domain.Id) ([]domain.Budget, error)) {
 	fake.listMutex.Lock()
 	defer fake.listMutex.Unlock()
 	fake.ListStub = stub
 }
 
-func (fake *FakeBudgetLister) ListArgsForCall(i int) (context.Context, domain.Id) {
+func (fake *FakeBudgetLister) ListArgsForCall(i int) (context.Context, domain.Id, domain.Id) {
 	fake.listMutex.RLock()
 	defer fake.listMutex.RUnlock()
 	argsForCall := fake.listArgsForCall[i]
-	return argsForCall.Arg1, argsForCall.Arg2
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
 }
 
 func (fake *FakeBudgetLister) ListArgs() []FakeBudgetListerListArgs {

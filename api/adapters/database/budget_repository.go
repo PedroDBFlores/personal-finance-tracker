@@ -17,7 +17,10 @@ func NewBudgetRepository(db *gorm.DB) BudgetRepository {
 	return BudgetRepository{db: db}
 }
 
-func (r *BudgetRepository) Create(ctx context.Context, accountId domain.Id, budget domain.Budget) (*domain.Id, error) {
+func (r *BudgetRepository) Create(ctx context.Context, userId, accountId domain.Id, budget domain.Budget) (*domain.Id, error) {
+	if err := ensureAccountOwned(ctx, r.db, userId, accountId); err != nil {
+		return nil, err
+	}
 	budget.AccountId = accountId
 	b := domainBudgetToDBBudget(budget)
 	if err := gorm.G[Budget](r.db).Create(ctx, &b); err != nil {
@@ -27,7 +30,7 @@ func (r *BudgetRepository) Create(ctx context.Context, accountId domain.Id, budg
 	return &id, nil
 }
 
-func (r *BudgetRepository) Update(ctx context.Context, accountId domain.Id, id domain.Id, update domain.BudgetPatch) error {
+func (r *BudgetRepository) Update(ctx context.Context, userId, accountId domain.Id, id domain.Id, update domain.BudgetPatch) error {
 	assignments := map[string]interface{}{}
 	if update.Category != nil {
 		assignments["category"] = *update.Category
@@ -43,7 +46,7 @@ func (r *BudgetRepository) Update(ctx context.Context, accountId domain.Id, id d
 		return nil
 	}
 	if rowsAffected, err := gorm.G[Budget](r.db).
-		Where("id = ? AND account_id = ?", id, accountId).
+		Where("id = ? AND account_id = ? AND "+accountOwnershipSubquery, id, accountId, userId).
 		Set(clause.Assignments(assignments)).Update(ctx); err != nil {
 		return err
 	} else if rowsAffected == 0 {
@@ -52,8 +55,8 @@ func (r *BudgetRepository) Update(ctx context.Context, accountId domain.Id, id d
 	return nil
 }
 
-func (r *BudgetRepository) Get(ctx context.Context, accountId domain.Id, id domain.Id) (*domain.Budget, error) {
-	if b, err := gorm.G[Budget](r.db).Where("id = ? AND account_id = ?", id, accountId).First(ctx); err != nil {
+func (r *BudgetRepository) Get(ctx context.Context, userId, accountId domain.Id, id domain.Id) (*domain.Budget, error) {
+	if b, err := gorm.G[Budget](r.db).Where("id = ? AND account_id = ? AND "+accountOwnershipSubquery, id, accountId, userId).First(ctx); err != nil {
 		return nil, app_errors.NewResourceNotFoundError("Budget", id.String())
 	} else {
 		budget, err := dbBudgetToDomainBudget(b)
@@ -64,8 +67,8 @@ func (r *BudgetRepository) Get(ctx context.Context, accountId domain.Id, id doma
 	}
 }
 
-func (r *BudgetRepository) List(ctx context.Context, accountId domain.Id) ([]domain.Budget, error) {
-	budgets, err := gorm.G[Budget](r.db).Where("account_id = ?", accountId).Find(ctx)
+func (r *BudgetRepository) List(ctx context.Context, userId, accountId domain.Id) ([]domain.Budget, error) {
+	budgets, err := gorm.G[Budget](r.db).Where("account_id = ? AND "+accountOwnershipSubquery, accountId, userId).Find(ctx)
 	if err != nil {
 		return []domain.Budget{}, err
 	}
@@ -80,8 +83,8 @@ func (r *BudgetRepository) List(ctx context.Context, accountId domain.Id) ([]dom
 	return modelBudgets, nil
 }
 
-func (r *BudgetRepository) Delete(ctx context.Context, accountId domain.Id, id domain.Id) error {
-	if rowsAffected, err := gorm.G[Budget](r.db).Where("id = ? AND account_id = ?", id, accountId).Delete(ctx); err != nil {
+func (r *BudgetRepository) Delete(ctx context.Context, userId, accountId domain.Id, id domain.Id) error {
+	if rowsAffected, err := gorm.G[Budget](r.db).Where("id = ? AND account_id = ? AND "+accountOwnershipSubquery, id, accountId, userId).Delete(ctx); err != nil {
 		return err
 	} else if rowsAffected == 0 {
 		return app_errors.NewResourceNotFoundError("Budget", id.String())

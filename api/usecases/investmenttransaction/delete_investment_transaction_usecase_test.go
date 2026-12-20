@@ -15,6 +15,7 @@ import (
 func TestDeleteInvestmentTransactionUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.Id(1)
 	accountId := domain.Id(7)
 	investmentId := domain.NewId()
 	txId := domain.NewId()
@@ -24,11 +25,12 @@ func TestDeleteInvestmentTransactionUseCase(t *testing.T) {
 		deleter.DeleteReturns(nil)
 		useCase := investmenttransaction.NewDeleteInvestmentTransactionUseCase(&deleter, logger)
 
-		err := useCase.Execute(ctx, accountId, investmentId, txId)
+		err := useCase.Execute(ctx, userId, accountId, investmentId, txId)
 		require.NoError(t, err)
 
-		ctxArg, calledAccountId, calledInvestmentId, calledId := deleter.DeleteArgsForCall(0)
+		ctxArg, calledUserId, calledAccountId, calledInvestmentId, calledId := deleter.DeleteArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, accountId, calledAccountId)
 		require.Equal(t, investmentId, calledInvestmentId)
 		require.Equal(t, txId, calledId)
@@ -39,7 +41,7 @@ func TestDeleteInvestmentTransactionUseCase(t *testing.T) {
 		deleter.DeleteReturns(app_errors.NewResourceNotFoundError("InvestmentTransaction", txId.String()))
 		useCase := investmenttransaction.NewDeleteInvestmentTransactionUseCase(&deleter, logger)
 
-		err := useCase.Execute(ctx, accountId, investmentId, txId)
+		err := useCase.Execute(ctx, userId, accountId, investmentId, txId)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("InvestmentTransaction", txId.String()))
 	})
 }

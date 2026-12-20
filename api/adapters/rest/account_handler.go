@@ -18,27 +18,27 @@ import (
 // Usecase interfaces the handlers depend on (satisfied by the usecase structs).
 
 type accountCreator interface {
-	Execute(ctx context.Context, dto dtos.CreateAccountDto) (*domain.Id, error)
+	Execute(ctx context.Context, userId domain.Id, dto dtos.CreateAccountDto) (*domain.Id, error)
 }
 
 type accountGetter interface {
-	Execute(ctx context.Context, id domain.Id) (*dtos.AccountDto, error)
+	Execute(ctx context.Context, userId domain.Id, id domain.Id) (*dtos.AccountDto, error)
 }
 
 type accountLister interface {
-	Execute(ctx context.Context) ([]dtos.AccountDto, error)
+	Execute(ctx context.Context, userId domain.Id) ([]dtos.AccountDto, error)
 }
 
 type accountUpdater interface {
-	Execute(ctx context.Context, id domain.Id, update domain.AccountPatch) error
+	Execute(ctx context.Context, userId domain.Id, id domain.Id, update domain.AccountPatch) error
 }
 
 type accountDeleter interface {
-	Execute(ctx context.Context, id domain.Id) error
+	Execute(ctx context.Context, userId domain.Id, id domain.Id) error
 }
 
 type accountBalanceGetter interface {
-	Execute(ctx context.Context, id domain.Id) (*dtos.AccountBalanceDto, error)
+	Execute(ctx context.Context, userId domain.Id, id domain.Id) (*dtos.AccountBalanceDto, error)
 }
 
 // --- JSON wire types ---
@@ -119,6 +119,10 @@ func (h *AccountHandler) Register(mux *http.ServeMux, prefix string) {
 }
 
 func (h *AccountHandler) Create(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	var req createAccountRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
@@ -129,12 +133,12 @@ func (h *AccountHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	dto := dtos.NewCreateAccountDto(req.Name, domain.AccountType(req.Type), domain.Currency(req.Currency), time.Now())
-	id, err := h.create.Execute(r.Context(), dto)
+	id, err := h.create.Execute(r.Context(), userId, dto)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
 	}
-	acc, err := domain.NewAccount(*id, req.Name, domain.AccountType(req.Type), domain.Currency(req.Currency), dto.CreatedAt)
+	acc, err := domain.NewAccount(*id, userId, req.Name, domain.AccountType(req.Type), domain.Currency(req.Currency), dto.CreatedAt)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -143,11 +147,15 @@ func (h *AccountHandler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AccountHandler) Get(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	id, ok := parseIdParam(w, r, "id")
 	if !ok {
 		return
 	}
-	acc, err := h.get.Execute(r.Context(), id)
+	acc, err := h.get.Execute(r.Context(), userId, id)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -156,11 +164,15 @@ func (h *AccountHandler) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AccountHandler) Balance(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	id, ok := parseIdParam(w, r, "id")
 	if !ok {
 		return
 	}
-	balance, err := h.balance.Execute(r.Context(), id)
+	balance, err := h.balance.Execute(r.Context(), userId, id)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -169,7 +181,11 @@ func (h *AccountHandler) Balance(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AccountHandler) List(w http.ResponseWriter, r *http.Request) {
-	accounts, err := h.list.Execute(r.Context())
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
+	accounts, err := h.list.Execute(r.Context(), userId)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -182,6 +198,10 @@ func (h *AccountHandler) List(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AccountHandler) Update(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	id, ok := parseIdParam(w, r, "id")
 	if !ok {
 		return
@@ -199,7 +219,7 @@ func (h *AccountHandler) Update(w http.ResponseWriter, r *http.Request) {
 		t := domain.AccountType(*req.Type)
 		patch.Type = &t
 	}
-	if err := h.update.Execute(r.Context(), id, patch); err != nil {
+	if err := h.update.Execute(r.Context(), userId, id, patch); err != nil {
 		writeUsecaseError(w, err)
 		return
 	}
@@ -207,11 +227,15 @@ func (h *AccountHandler) Update(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AccountHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	id, ok := parseIdParam(w, r, "id")
 	if !ok {
 		return
 	}
-	if err := h.del.Execute(r.Context(), id); err != nil {
+	if err := h.del.Execute(r.Context(), userId, id); err != nil {
 		writeUsecaseError(w, err)
 		return
 	}

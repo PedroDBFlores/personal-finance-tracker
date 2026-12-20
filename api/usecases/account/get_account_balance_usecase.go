@@ -21,14 +21,14 @@ func NewGetAccountBalanceUseCase(accountGetter usecases.AccountGetter, movementL
 	return GetAccountBalanceUseCase{accountGetter, movementLister, investmentLister, txLister, logger}
 }
 
-func (u *GetAccountBalanceUseCase) Execute(ctx context.Context, accountId domain.Id) (*dtos.AccountBalanceDto, error) {
-	acc, err := u.accountGetter.Get(ctx, accountId)
+func (u *GetAccountBalanceUseCase) Execute(ctx context.Context, userId, accountId domain.Id) (*dtos.AccountBalanceDto, error) {
+	acc, err := u.accountGetter.Get(ctx, userId, accountId)
 	if err != nil {
 		return nil, err
 	}
 
 	u.logger.Debug("listing movements for balance", zap.Any("accountId", accountId))
-	movements, err := u.movementLister.List(ctx, accountId)
+	movements, err := u.movementLister.List(ctx, userId, accountId)
 	if err != nil {
 		return nil, err
 	}
@@ -42,14 +42,14 @@ func (u *GetAccountBalanceUseCase) Execute(ctx context.Context, accountId domain
 	}
 
 	u.logger.Debug("listing investments for balance", zap.Any("accountId", accountId))
-	investments, err := u.investmentLister.List(ctx, accountId)
+	investments, err := u.investmentLister.List(ctx, userId, accountId)
 	if err != nil {
 		return nil, err
 	}
 	investmentsBalance := domain.Money(0)
 	for i := range investments {
 		inv := &investments[i]
-		transactions, err := u.txLister.List(ctx, accountId, inv.Id)
+		transactions, err := u.txLister.List(ctx, userId, accountId, inv.Id)
 		if err != nil {
 			return nil, err
 		}

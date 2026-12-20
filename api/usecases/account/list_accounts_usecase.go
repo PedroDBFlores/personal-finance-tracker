@@ -4,6 +4,7 @@ import (
 	"context"
 	"go.uber.org/zap"
 
+	"github.com/pedrodbflores/personal-finance-tracker/domain"
 	"github.com/pedrodbflores/personal-finance-tracker/dtos"
 	"github.com/pedrodbflores/personal-finance-tracker/usecases"
 )
@@ -17,8 +18,8 @@ func NewListAccountsUseCase(lister usecases.AccountLister, logger *zap.Logger) L
 	return ListAccountsUseCase{lister, logger}
 }
 
-func (u *ListAccountsUseCase) Execute(ctx context.Context) ([]dtos.AccountDto, error) {
-	result, err := u.lister.List(ctx)
+func (u *ListAccountsUseCase) Execute(ctx context.Context, userId domain.Id) ([]dtos.AccountDto, error) {
+	result, err := u.lister.List(ctx, userId)
 	var listAccountDtos []dtos.AccountDto
 	if err != nil {
 		return listAccountDtos, err

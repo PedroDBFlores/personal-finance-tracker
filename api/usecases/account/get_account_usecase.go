@@ -18,8 +18,8 @@ func NewGetAccountUseCase(getter usecases.AccountGetter, logger *zap.Logger) Get
 	return GetAccountUseCase{getter, logger}
 }
 
-func (u *GetAccountUseCase) Execute(ctx context.Context, id domain.Id) (*dtos.AccountDto, error) {
-	result, err := u.getter.Get(ctx, id)
+func (u *GetAccountUseCase) Execute(ctx context.Context, userId, id domain.Id) (*dtos.AccountDto, error) {
+	result, err := u.getter.Get(ctx, userId, id)
 	if err != nil {
 		return nil, err
 	}

@@ -10,7 +10,7 @@ import (
 )
 
 type FakeInvestmentLister struct {
-	ListStub        func(context.Context, domain.Id) ([]domain.Investment, error)
+	ListStub        func(context.Context, domain.Id, domain.Id) ([]domain.Investment, error)
 	listMutex       sync.RWMutex
 	listArgsForCall []FakeInvestmentListerListArgs
 	listReturns     struct {
@@ -30,18 +30,19 @@ type FakeInvestmentLister struct {
 type FakeInvestmentListerListArgs struct {
 	Arg1 context.Context
 	Arg2 domain.Id
+	Arg3 domain.Id
 }
 
-func (fake *FakeInvestmentLister) List(arg1 context.Context, arg2 domain.Id) ([]domain.Investment, error) {
+func (fake *FakeInvestmentLister) List(arg1 context.Context, arg2 domain.Id, arg3 domain.Id) ([]domain.Investment, error) {
 	fake.listMutex.Lock()
 	ret, specificReturn := fake.listReturnsOnCall[len(fake.listArgsForCall)]
-	fake.listArgsForCall = append(fake.listArgsForCall, FakeInvestmentListerListArgs{arg1, arg2})
+	fake.listArgsForCall = append(fake.listArgsForCall, FakeInvestmentListerListArgs{arg1, arg2, arg3})
 	stub := fake.ListStub
 	fakeReturns := fake.listReturns
-	fake.recordInvocation("List", []interface{}{arg1, arg2})
+	fake.recordInvocation("List", []interface{}{arg1, arg2, arg3})
 	fake.listMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2)
+		return stub(arg1, arg2, arg3)
 	}
 	if specificReturn {
 		return ret.result1, ret.result2
@@ -55,17 +56,17 @@ func (fake *FakeInvestmentLister) ListCallCount() int {
 	return len(fake.listArgsForCall)
 }
 
-func (fake *FakeInvestmentLister) ListCalls(stub func(context.Context, domain.Id) ([]domain.Investment, error)) {
+func (fake *FakeInvestmentLister) ListCalls(stub func(context.Context, domain.Id, domain.Id) ([]domain.Investment, error)) {
 	fake.listMutex.Lock()
 	defer fake.listMutex.Unlock()
 	fake.ListStub = stub
 }
 
-func (fake *FakeInvestmentLister) ListArgsForCall(i int) (context.Context, domain.Id) {
+func (fake *FakeInvestmentLister) ListArgsForCall(i int) (context.Context, domain.Id, domain.Id) {
 	fake.listMutex.RLock()
 	defer fake.listMutex.RUnlock()
 	argsForCall := fake.listArgsForCall[i]
-	return argsForCall.Arg1, argsForCall.Arg2
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
 }
 
 func (fake *FakeInvestmentLister) ListArgs() []FakeInvestmentListerListArgs {

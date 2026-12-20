@@ -53,7 +53,7 @@ func TestMovementHandlerCreate(t *testing.T) {
 		})
 
 		require.Equal(t, http.StatusCreated, rec.Code)
-		_, calledAccountId, modelMovement := creator.CreateArgsForCall(0)
+		_, _, calledAccountId, modelMovement := creator.CreateArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		require.Equal(t, "Salary", modelMovement.Description)
 		require.Equal(t, domain.Money(100000), modelMovement.Value)
@@ -101,7 +101,7 @@ func TestMovementHandlerGet(t *testing.T) {
 		rec := doRequest(t, r, http.MethodGet, "/accounts/2/movements/1", nil)
 
 		require.Equal(t, http.StatusOK, rec.Code)
-		_, calledAccountId, calledId := getter.GetArgsForCall(0)
+		_, _, calledAccountId, calledId := getter.GetArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		require.Equal(t, domain.Id(1), calledId)
 		var resp map[string]any
@@ -129,7 +129,7 @@ func TestMovementHandlerList(t *testing.T) {
 		rec := doRequest(t, r, http.MethodGet, "/accounts/2/movements", nil)
 
 		require.Equal(t, http.StatusOK, rec.Code)
-		_, calledAccountId := lister.ListArgsForCall(0)
+		_, _, calledAccountId := lister.ListArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		var resp []map[string]any
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
@@ -146,7 +146,7 @@ func TestMovementHandlerUpdate(t *testing.T) {
 		rec := doRequest(t, r, http.MethodPatch, "/accounts/2/movements/1", map[string]string{"value": "25.99"})
 
 		require.Equal(t, http.StatusNoContent, rec.Code)
-		_, calledAccountId, calledId, patch := updater.UpdateArgsForCall(0)
+		_, _, calledAccountId, calledId, patch := updater.UpdateArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		require.Equal(t, domain.Id(1), calledId)
 		require.NotNil(t, patch.Value)
@@ -162,7 +162,7 @@ func TestMovementHandlerUpdate(t *testing.T) {
 		rec := doRequest(t, r, http.MethodPatch, "/accounts/2/movements/1", map[string]string{"category": "Food"})
 
 		require.Equal(t, http.StatusNoContent, rec.Code)
-		_, _, _, patch := updater.UpdateArgsForCall(0)
+		_, _, _, _, patch := updater.UpdateArgsForCall(0)
 		require.NotNil(t, patch.Category)
 		require.Equal(t, "Food", *patch.Category)
 		require.Nil(t, patch.Value)
@@ -187,7 +187,7 @@ func TestMovementHandlerDelete(t *testing.T) {
 		rec := doRequest(t, r, http.MethodDelete, "/accounts/2/movements/1", nil)
 
 		require.Equal(t, http.StatusNoContent, rec.Code)
-		_, calledAccountId, calledId := deleter.DeleteArgsForCall(0)
+		_, _, calledAccountId, calledId := deleter.DeleteArgsForCall(0)
 		require.Equal(t, domain.Id(2), calledAccountId)
 		require.Equal(t, domain.Id(1), calledId)
 	})
@@ -221,7 +221,7 @@ func TestMovementHandlerMonths(t *testing.T) {
 	}
 	existingAccount := func() *usecasesfakes.FakeAccountGetter {
 		g := &usecasesfakes.FakeAccountGetter{}
-		acc, err := domain.NewAccount(1, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC))
+		acc, err := domain.NewAccount(1, testUserId, "Bank A", domain.AccountTypeBank, domain.CurrencyEUR, time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC))
 		require.NoError(t, err)
 		g.GetReturns(&acc, nil)
 		return g
@@ -235,7 +235,7 @@ func TestMovementHandlerMonths(t *testing.T) {
 		rec := doRequest(t, r, http.MethodGet, "/accounts/1/movements/months", nil)
 
 		require.Equal(t, http.StatusOK, rec.Code)
-		_, calledAccId := monthLister.ListMonthsArgsForCall(0)
+		_, _, calledAccId := monthLister.ListMonthsArgsForCall(0)
 		require.Equal(t, domain.Id(1), calledAccId)
 		var resp []map[string]any
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
@@ -260,7 +260,7 @@ func TestMovementHandlerMonths(t *testing.T) {
 		rec := doRequest(t, r, http.MethodGet, "/accounts/1/movements/by-month/2024/1", nil)
 
 		require.Equal(t, http.StatusOK, rec.Code)
-		_, calledAccId, year, month := byMonthLister.ListByMonthArgsForCall(0)
+		_, _, calledAccId, year, month := byMonthLister.ListByMonthArgsForCall(0)
 		require.Equal(t, domain.Id(1), calledAccId)
 		require.Equal(t, 2024, year)
 		require.Equal(t, 1, month)

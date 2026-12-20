@@ -18,8 +18,8 @@ func NewListMovementsUseCase(lister usecases.MovementLister, logger *zap.Logger)
 	return ListMovementsUseCase{lister, logger}
 }
 
-func (u *ListMovementsUseCase) Execute(ctx context.Context, accountId domain.Id) ([]dtos.MovementDto, error) {
-	result, err := u.lister.List(ctx, accountId)
+func (u *ListMovementsUseCase) Execute(ctx context.Context, userId domain.Id, accountId domain.Id) ([]dtos.MovementDto, error) {
+	result, err := u.lister.List(ctx, userId, accountId)
 	if err != nil {
 		return []dtos.MovementDto{}, err
 	}

@@ -17,7 +17,10 @@ import (
 func TestMovementRepository(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.Id(1)
+	otherUserId := domain.Id(2)
 	baseAccount := domain.Account{
+		UserId:    userId,
 		Name:      "Test Account",
 		Type:      domain.AccountTypeBank,
 		Currency:  domain.ParseCurrency("USD"),
@@ -39,17 +42,38 @@ func TestMovementRepository(t *testing.T) {
 			time.Now(),
 			"")
 		require.NoError(t, err)
-		id, err := repo.Create(ctx, *accountId, movement)
+		id, err := repo.Create(ctx, userId, *accountId, movement)
 		require.NoError(t, err)
 		require.Greater(t, *id, uint(0))
 
-		mov, err := repo.Get(ctx, *accountId, *id)
+		mov, err := repo.Get(ctx, userId, *accountId, *id)
 		require.NoError(t, err)
 		require.NotNil(t, mov)
 		require.Equal(t, *accountId, mov.AccountId)
 		require.Equal(t, domain.MovementTypeDebit, mov.Type)
 		require.Equal(t, domain.Money(1000), mov.Value)
 		require.WithinDuration(t, movement.Date, mov.Date, 0)
+	})
+
+	t.Run("create returns ResourceNotFoundError if the account belongs to another user", func(t *testing.T) {
+		db, err := getInMemoryDatabase(t, logger)
+		require.NoError(t, err)
+		accRepo := database.NewAccountRepository(db)
+		accountId, err := accRepo.Create(ctx, baseAccount)
+		require.NoError(t, err)
+		repo := database.NewMovementRepository(db)
+		movement, err := domain.NewMovement(
+			*accountId,
+			"Test Movement",
+			domain.Money(1000),
+			domain.MovementTypeDebit,
+			time.Now(),
+			"")
+		require.NoError(t, err)
+
+		id, err := repo.Create(ctx, otherUserId, *accountId, movement)
+		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Account", accountId.String()))
+		require.Nil(t, id)
 	})
 
 	t.Run("it persists the movement category", func(t *testing.T) {
@@ -68,22 +92,22 @@ func TestMovementRepository(t *testing.T) {
 			"Food",
 		)
 		require.NoError(t, err)
-		id, err := repo.Create(ctx, *accountId, movement)
+		id, err := repo.Create(ctx, userId, *accountId, movement)
 		require.NoError(t, err)
 
-		mov, err := repo.Get(ctx, *accountId, *id)
+		mov, err := repo.Get(ctx, userId, *accountId, *id)
 		require.NoError(t, err)
 		require.Equal(t, "Food", mov.Category)
 
-		listed, err := repo.List(ctx, *accountId)
+		listed, err := repo.List(ctx, userId, *accountId)
 		require.NoError(t, err)
 		require.Len(t, listed, 1)
 		require.Equal(t, "Food", listed[0].Category)
 
 		newCategory := "Household"
-		err = repo.Update(ctx, *accountId, *id, domain.MovementPatch{Category: &newCategory})
+		err = repo.Update(ctx, userId, *accountId, *id, domain.MovementPatch{Category: &newCategory})
 		require.NoError(t, err)
-		mov, err = repo.Get(ctx, *accountId, *id)
+		mov, err = repo.Get(ctx, userId, *accountId, *id)
 		require.NoError(t, err)
 		require.Equal(t, "Household", mov.Category)
 	})
@@ -104,10 +128,10 @@ func TestMovementRepository(t *testing.T) {
 				time.Now(),
 				"")
 			require.NoError(t, err)
-			id, err := repo.Create(ctx, *accountId, movement)
+			id, err := repo.Create(ctx, userId, *accountId, movement)
 			require.NoError(t, err)
 
-			mov, err := repo.Get(ctx, *accountId, *id)
+			mov, err := repo.Get(ctx, userId, *accountId, *id)
 
 			require.NoError(t, err)
 			require.NotNil(t, mov)
@@ -123,7 +147,7 @@ func TestMovementRepository(t *testing.T) {
 			repo := database.NewMovementRepository(db)
 
 			id := domain.NewId()
-			mov, err := repo.Get(ctx, domain.NewId(), id)
+			mov, err := repo.Get(ctx, userId, domain.NewId(), id)
 			require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Movement", id.String()))
 			require.Nil(t, mov)
 		})
@@ -134,13 +158,34 @@ func TestMovementRepository(t *testing.T) {
 			accRepo := database.NewAccountRepository(db)
 			accountId, err := accRepo.Create(ctx, baseAccount)
 			require.NoError(t, err)
+			otherAccount := baseAccount
+			otherAccount.Name = "Other Account"
+			otherAccountId, err := accRepo.Create(ctx, otherAccount)
+			require.NoError(t, err)
 			repo := database.NewMovementRepository(db)
 			movement, err := domain.NewMovement(*accountId, "Test Movement", domain.Money(1000), domain.MovementTypeDebit, time.Now(), "")
 			require.NoError(t, err)
-			id, err := repo.Create(ctx, *accountId, movement)
+			id, err := repo.Create(ctx, userId, *accountId, movement)
 			require.NoError(t, err)
 
-			mov, err := repo.Get(ctx, domain.NewId(), *id)
+			mov, err := repo.Get(ctx, userId, *otherAccountId, *id)
+			require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Movement", id.String()))
+			require.Nil(t, mov)
+		})
+
+		t.Run("returns ResourceNotFoundError if the account belongs to another user", func(t *testing.T) {
+			db, err := getInMemoryDatabase(t, logger)
+			require.NoError(t, err)
+			accRepo := database.NewAccountRepository(db)
+			accountId, err := accRepo.Create(ctx, baseAccount)
+			require.NoError(t, err)
+			repo := database.NewMovementRepository(db)
+			movement, err := domain.NewMovement(*accountId, "Test Movement", domain.Money(1000), domain.MovementTypeDebit, time.Now(), "")
+			require.NoError(t, err)
+			id, err := repo.Create(ctx, userId, *accountId, movement)
+			require.NoError(t, err)
+
+			mov, err := repo.Get(ctx, otherUserId, *accountId, *id)
 			require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Movement", id.String()))
 			require.Nil(t, mov)
 		})
@@ -162,18 +207,18 @@ func TestMovementRepository(t *testing.T) {
 				time.Now(),
 				"")
 			require.NoError(t, err)
-			id, err := repo.Create(ctx, *accountId, movement)
+			id, err := repo.Create(ctx, userId, *accountId, movement)
 			require.NoError(t, err)
 
 			newDescription := "Updated Movement"
 			newValue := domain.Money(2000)
-			err = repo.Update(ctx, *accountId, *id, domain.MovementPatch{
+			err = repo.Update(ctx, userId, *accountId, *id, domain.MovementPatch{
 				Description: &newDescription,
 				Value:       &newValue,
 			})
 			require.NoError(t, err)
 
-			updatedMov, err := repo.Get(ctx, *accountId, *id)
+			updatedMov, err := repo.Get(ctx, userId, *accountId, *id)
 			require.NoError(t, err)
 			require.NotNil(t, updatedMov)
 			require.Equal(t, "Updated Movement", updatedMov.Description)
@@ -192,7 +237,7 @@ func TestMovementRepository(t *testing.T) {
 			movementId := domain.NewId()
 			newValue := domain.Money(2000)
 
-			err = repo.Update(ctx, accountId, movementId, domain.MovementPatch{Value: &newValue})
+			err = repo.Update(ctx, userId, accountId, movementId, domain.MovementPatch{Value: &newValue})
 			require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Movement", movementId.String()))
 		})
 	})
@@ -212,7 +257,7 @@ func TestMovementRepository(t *testing.T) {
 			time.Now(),
 			"")
 		require.NoError(t, err)
-		firstId, err := repo.Create(ctx, *accountId, firstMovement)
+		firstId, err := repo.Create(ctx, userId, *accountId, firstMovement)
 		require.NoError(t, err)
 		secondMovement, err := domain.NewMovement(
 			*accountId,
@@ -222,18 +267,23 @@ func TestMovementRepository(t *testing.T) {
 			time.Now(),
 			"")
 		require.NoError(t, err)
-		secondId, err := repo.Create(ctx, *accountId, secondMovement)
+		secondId, err := repo.Create(ctx, userId, *accountId, secondMovement)
 		require.NoError(t, err)
 
-		accountMovements, err := repo.List(ctx, *accountId)
+		accountMovements, err := repo.List(ctx, userId, *accountId)
 		require.NoError(t, err)
 		require.Len(t, accountMovements, 2)
 		require.Equal(t, *firstId, accountMovements[0].Id)
 		require.Equal(t, *secondId, accountMovements[1].Id)
 
-		otherMovements, err := repo.List(ctx, domain.NewId())
+		otherMovements, err := repo.List(ctx, userId, domain.NewId())
 		require.NoError(t, err)
 		require.Empty(t, otherMovements)
+
+		// another user cannot see the movements either
+		otherUserMovements, err := repo.List(ctx, otherUserId, *accountId)
+		require.NoError(t, err)
+		require.Empty(t, otherUserMovements)
 	})
 
 	t.Run("delete", func(t *testing.T) {
@@ -252,13 +302,13 @@ func TestMovementRepository(t *testing.T) {
 				time.Now(),
 				"")
 			require.NoError(t, err)
-			id, err := repo.Create(ctx, *accountId, movement)
+			id, err := repo.Create(ctx, userId, *accountId, movement)
 			require.NoError(t, err)
 
-			err = repo.Delete(ctx, *accountId, *id)
+			err = repo.Delete(ctx, userId, *accountId, *id)
 			require.NoError(t, err)
 
-			mov, err := repo.Get(ctx, *accountId, *id)
+			mov, err := repo.Get(ctx, userId, *accountId, *id)
 			require.Error(t, err)
 			require.Nil(t, mov)
 		})
@@ -269,7 +319,7 @@ func TestMovementRepository(t *testing.T) {
 			repo := database.NewMovementRepository(db)
 
 			id := domain.NewId()
-			err = repo.Delete(ctx, domain.NewId(), id)
+			err = repo.Delete(ctx, userId, domain.NewId(), id)
 
 			require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Movement", id.String()))
 		})
@@ -280,17 +330,42 @@ func TestMovementRepository(t *testing.T) {
 			accRepo := database.NewAccountRepository(db)
 			accountId, err := accRepo.Create(ctx, baseAccount)
 			require.NoError(t, err)
+			otherAccount := baseAccount
+			otherAccount.Name = "Other Account"
+			otherAccountId, err := accRepo.Create(ctx, otherAccount)
+			require.NoError(t, err)
 			repo := database.NewMovementRepository(db)
 			movement, err := domain.NewMovement(*accountId, "Test Movement", domain.Money(1000), domain.MovementTypeDebit, time.Now(), "")
 			require.NoError(t, err)
-			id, err := repo.Create(ctx, *accountId, movement)
+			id, err := repo.Create(ctx, userId, *accountId, movement)
 			require.NoError(t, err)
 
-			err = repo.Delete(ctx, domain.NewId(), *id)
+			err = repo.Delete(ctx, userId, *otherAccountId, *id)
 			require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Movement", id.String()))
 
 			// the movement still exists for the right account
-			mov, err := repo.Get(ctx, *accountId, *id)
+			mov, err := repo.Get(ctx, userId, *accountId, *id)
+			require.NoError(t, err)
+			require.NotNil(t, mov)
+		})
+
+		t.Run("returns ResourceNotFoundError if the account belongs to another user", func(t *testing.T) {
+			db, err := getInMemoryDatabase(t, logger)
+			require.NoError(t, err)
+			accRepo := database.NewAccountRepository(db)
+			accountId, err := accRepo.Create(ctx, baseAccount)
+			require.NoError(t, err)
+			repo := database.NewMovementRepository(db)
+			movement, err := domain.NewMovement(*accountId, "Test Movement", domain.Money(1000), domain.MovementTypeDebit, time.Now(), "")
+			require.NoError(t, err)
+			id, err := repo.Create(ctx, userId, *accountId, movement)
+			require.NoError(t, err)
+
+			err = repo.Delete(ctx, otherUserId, *accountId, *id)
+			require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Movement", id.String()))
+
+			// the movement still exists for the right user
+			mov, err := repo.Get(ctx, userId, *accountId, *id)
 			require.NoError(t, err)
 			require.NotNil(t, mov)
 		})
@@ -300,13 +375,14 @@ func TestMovementRepository(t *testing.T) {
 func TestMovementRepositoryMonths(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.Id(1)
 
 	t.Run("ListMonths returns distinct year/month pairs, most recent first", func(t *testing.T) {
 		db, err := getInMemoryDatabase(t, logger)
 		require.NoError(t, err)
 		accRepo := database.NewAccountRepository(db)
 		accountId, err := accRepo.Create(ctx, domain.Account{
-			Name: "Test Account", Type: domain.AccountTypeBank, Currency: domain.ParseCurrency("USD"), CreatedAt: time.Now(),
+			UserId: userId, Name: "Test Account", Type: domain.AccountTypeBank, Currency: domain.ParseCurrency("USD"), CreatedAt: time.Now(),
 		})
 		require.NoError(t, err)
 		repo := database.NewMovementRepository(db)
@@ -319,11 +395,11 @@ func TestMovementRepositoryMonths(t *testing.T) {
 		for i, d := range dates {
 			m, err := domain.NewMovement(*accountId, fmt.Sprintf("m%d", i), domain.Money(100), domain.MovementTypeCredit, d, "")
 			require.NoError(t, err)
-			_, err = repo.Create(ctx, *accountId, m)
+			_, err = repo.Create(ctx, userId, *accountId, m)
 			require.NoError(t, err)
 		}
 
-		months, err := repo.ListMonths(ctx, *accountId)
+		months, err := repo.ListMonths(ctx, userId, *accountId)
 
 		require.NoError(t, err)
 		require.Equal(t, []domain.YearMonth{
@@ -338,12 +414,12 @@ func TestMovementRepositoryMonths(t *testing.T) {
 		require.NoError(t, err)
 		accRepo := database.NewAccountRepository(db)
 		accountId, err := accRepo.Create(ctx, domain.Account{
-			Name: "Test Account", Type: domain.AccountTypeBank, Currency: domain.ParseCurrency("USD"), CreatedAt: time.Now(),
+			UserId: userId, Name: "Test Account", Type: domain.AccountTypeBank, Currency: domain.ParseCurrency("USD"), CreatedAt: time.Now(),
 		})
 		require.NoError(t, err)
 		repo := database.NewMovementRepository(db)
 
-		months, err := repo.ListMonths(ctx, *accountId)
+		months, err := repo.ListMonths(ctx, userId, *accountId)
 
 		require.NoError(t, err)
 		require.Empty(t, months)
@@ -354,24 +430,24 @@ func TestMovementRepositoryMonths(t *testing.T) {
 		require.NoError(t, err)
 		accRepo := database.NewAccountRepository(db)
 		accountId, err := accRepo.Create(ctx, domain.Account{
-			Name: "Test Account", Type: domain.AccountTypeBank, Currency: domain.ParseCurrency("USD"), CreatedAt: time.Now(),
+			UserId: userId, Name: "Test Account", Type: domain.AccountTypeBank, Currency: domain.ParseCurrency("USD"), CreatedAt: time.Now(),
 		})
 		require.NoError(t, err)
 		repo := database.NewMovementRepository(db)
 		jan20, err := domain.NewMovement(*accountId, "Jan 20", domain.Money(200), domain.MovementTypeCredit, time.Date(2025, 1, 20, 0, 0, 0, 0, time.UTC), "")
 		require.NoError(t, err)
-		_, err = repo.Create(ctx, *accountId, jan20)
+		_, err = repo.Create(ctx, userId, *accountId, jan20)
 		require.NoError(t, err)
 		jan10, err := domain.NewMovement(*accountId, "Jan 10", domain.Money(100), domain.MovementTypeDebit, time.Date(2025, 1, 10, 0, 0, 0, 0, time.UTC), "")
 		require.NoError(t, err)
-		_, err = repo.Create(ctx, *accountId, jan10)
+		_, err = repo.Create(ctx, userId, *accountId, jan10)
 		require.NoError(t, err)
 		feb, err := domain.NewMovement(*accountId, "Feb", domain.Money(300), domain.MovementTypeCredit, time.Date(2025, 2, 1, 0, 0, 0, 0, time.UTC), "")
 		require.NoError(t, err)
-		_, err = repo.Create(ctx, *accountId, feb)
+		_, err = repo.Create(ctx, userId, *accountId, feb)
 		require.NoError(t, err)
 
-		movements, err := repo.ListByMonth(ctx, *accountId, 2025, 1)
+		movements, err := repo.ListByMonth(ctx, userId, *accountId, 2025, 1)
 
 		require.NoError(t, err)
 		require.Len(t, movements, 2)
@@ -384,16 +460,16 @@ func TestMovementRepositoryMonths(t *testing.T) {
 		require.NoError(t, err)
 		accRepo := database.NewAccountRepository(db)
 		accountId, err := accRepo.Create(ctx, domain.Account{
-			Name: "Test Account", Type: domain.AccountTypeBank, Currency: domain.ParseCurrency("USD"), CreatedAt: time.Now(),
+			UserId: userId, Name: "Test Account", Type: domain.AccountTypeBank, Currency: domain.ParseCurrency("USD"), CreatedAt: time.Now(),
 		})
 		require.NoError(t, err)
 		repo := database.NewMovementRepository(db)
 		jan, err := domain.NewMovement(*accountId, "Jan", domain.Money(100), domain.MovementTypeCredit, time.Date(2025, 1, 10, 0, 0, 0, 0, time.UTC), "")
 		require.NoError(t, err)
-		_, err = repo.Create(ctx, *accountId, jan)
+		_, err = repo.Create(ctx, userId, *accountId, jan)
 		require.NoError(t, err)
 
-		movements, err := repo.ListByMonth(ctx, *accountId, 2025, 6)
+		movements, err := repo.ListByMonth(ctx, userId, *accountId, 2025, 6)
 
 		require.NoError(t, err)
 		require.Empty(t, movements)

@@ -17,6 +17,7 @@ import (
 func TestCreateAccountUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.NewId()
 	dto := dtos.NewCreateAccountDto(
 		"Bank A",
 		domain.AccountTypeBank,
@@ -30,7 +31,7 @@ func TestCreateAccountUseCase(t *testing.T) {
 		accountCreator.CreateReturns(&randomId, nil)
 		useCase := account.NewCreateAccountUseCase(&accountCreator, logger)
 
-		id, err := useCase.Execute(ctx, dto)
+		id, err := useCase.Execute(ctx, userId, dto)
 		require.NoError(t, err)
 		require.NotNil(t, id)
 		require.Equal(t, *id, randomId)
@@ -38,6 +39,7 @@ func TestCreateAccountUseCase(t *testing.T) {
 		ctxArg, modelAccount := accountCreator.CreateArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
 		require.Equal(t, domain.Account{
+			UserId:    userId,
 			Name:      dto.Name,
 			Type:      domain.AccountType(dto.Type),
 			Currency:  dto.Currency,
@@ -50,7 +52,7 @@ func TestCreateAccountUseCase(t *testing.T) {
 		accountCreator.CreateReturns(nil, app_errors.NewResourceNotFoundError("Account", "123"))
 		useCase := account.NewCreateAccountUseCase(&accountCreator, logger)
 
-		id, err := useCase.Execute(ctx, dto)
+		id, err := useCase.Execute(ctx, userId, dto)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Account", "123"))
 		require.Nil(t, id)
 	})
@@ -59,13 +61,14 @@ func TestCreateAccountUseCase(t *testing.T) {
 func TestCreateAccountUseCaseValidation(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.NewId()
 
 	t.Run("returns a ValidationError for an unsupported account type", func(t *testing.T) {
 		creator := usecasesfakes.FakeAccountCreator{}
 		useCase := account.NewCreateAccountUseCase(&creator, logger)
 
 		dto := dtos.NewCreateAccountDto("Bank A", domain.AccountType("Crypto"), domain.CurrencyEUR, time.Now())
-		result, err := useCase.Execute(ctx, dto)
+		result, err := useCase.Execute(ctx, userId, dto)
 
 		var ve domain.ValidationError
 		require.ErrorAs(t, err, &ve)

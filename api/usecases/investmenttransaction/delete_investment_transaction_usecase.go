@@ -17,7 +17,7 @@ func NewDeleteInvestmentTransactionUseCase(deleter usecases.InvestmentTransactio
 	return DeleteInvestmentTransactionUseCase{deleter, logger}
 }
 
-func (u *DeleteInvestmentTransactionUseCase) Execute(ctx context.Context, accountId domain.Id, investmentId, id domain.Id) error {
+func (u *DeleteInvestmentTransactionUseCase) Execute(ctx context.Context, userId domain.Id, accountId domain.Id, investmentId, id domain.Id) error {
 	u.logger.Debug("deleting investment transaction", zap.Any("accountId", accountId), zap.Any("investmentId", investmentId), zap.Any("id", id))
-	return u.deleter.Delete(ctx, accountId, investmentId, id)
+	return u.deleter.Delete(ctx, userId, accountId, investmentId, id)
 }

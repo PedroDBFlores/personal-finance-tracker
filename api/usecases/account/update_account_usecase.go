@@ -17,7 +17,7 @@ func NewUpdateAccountUseCase(updater usecases.AccountUpdater, logger *zap.Logger
 	return UpdateAccountUseCase{updater, logger}
 }
 
-func (u *UpdateAccountUseCase) Execute(ctx context.Context, id domain.Id, update domain.AccountPatch) error {
+func (u *UpdateAccountUseCase) Execute(ctx context.Context, userId, id domain.Id, update domain.AccountPatch) error {
 	u.logger.Debug("updating account", zap.Any("id", id), zap.Any("update", update))
-	return u.updater.Update(ctx, id, update)
+	return u.updater.Update(ctx, userId, id, update)
 }

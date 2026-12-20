@@ -16,6 +16,7 @@ import (
 func TestGetBudgetUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.Id(1)
 	accountId := domain.NewId()
 
 	t.Run("gets a budget by id", func(t *testing.T) {
@@ -26,12 +27,13 @@ func TestGetBudgetUseCase(t *testing.T) {
 		getter.GetReturns(&b, nil)
 		useCase := budget.NewGetBudgetUseCase(&getter, logger)
 
-		result, err := useCase.Execute(ctx, accountId, b.Id)
+		result, err := useCase.Execute(ctx, userId, accountId, b.Id)
 		require.NoError(t, err)
 		require.Equal(t, dtos.NewBudgetDto(b), *result)
 
-		ctxArg, calledAccountId, calledId := getter.GetArgsForCall(0)
+		ctxArg, calledUserId, calledAccountId, calledId := getter.GetArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, accountId, calledAccountId)
 		require.Equal(t, b.Id, calledId)
 	})
@@ -41,7 +43,7 @@ func TestGetBudgetUseCase(t *testing.T) {
 		getter.GetReturns(nil, app_errors.NewResourceNotFoundError("Budget", "123"))
 		useCase := budget.NewGetBudgetUseCase(&getter, logger)
 
-		result, err := useCase.Execute(ctx, accountId, domain.NewId())
+		result, err := useCase.Execute(ctx, userId, accountId, domain.NewId())
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Budget", "123"))
 		require.Nil(t, result)
 	})

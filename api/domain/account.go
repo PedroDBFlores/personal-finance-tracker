@@ -9,6 +9,8 @@ import (
 type Account struct {
 	// Id represents the unique account identifier.
 	Id Id
+	// UserId is the owner of the account; all data is scoped per user.
+	UserId Id
 	// Name defines the account name (e.g., "Chase Savings", "Fidelity Brokerage")
 	Name string
 	// Type defines the type of account.
@@ -22,7 +24,7 @@ type Account struct {
 // NewAccount creates a new Account based on the provided parameters.
 // It returns a ValidationError if the name is empty, the account type is not
 // supported, or the currency is not supported.
-func NewAccount(id Id, name string, accountType AccountType, currency Currency, createdAt time.Time) (Account, error) {
+func NewAccount(id Id, userId Id, name string, accountType AccountType, currency Currency, createdAt time.Time) (Account, error) {
 	if strings.TrimSpace(name) == "" {
 		return Account{}, newValidationError("account name is required")
 	}
@@ -38,6 +40,7 @@ func NewAccount(id Id, name string, accountType AccountType, currency Currency, 
 	}
 	return Account{
 		Id:        id,
+		UserId:    userId,
 		Name:      name,
 		Type:      accountType,
 		Currency:  currency,

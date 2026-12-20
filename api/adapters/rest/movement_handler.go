@@ -14,31 +14,31 @@ import (
 // Usecase interfaces the handlers depend on (satisfied by the usecase structs).
 
 type movementCreator interface {
-	Execute(ctx context.Context, accountId domain.Id, dto dtos.CreateMovementDto) (*domain.Id, error)
+	Execute(ctx context.Context, userId domain.Id, accountId domain.Id, dto dtos.CreateMovementDto) (*domain.Id, error)
 }
 
 type movementGetter interface {
-	Execute(ctx context.Context, accountId, id domain.Id) (*dtos.MovementDto, error)
+	Execute(ctx context.Context, userId domain.Id, accountId, id domain.Id) (*dtos.MovementDto, error)
 }
 
 type movementLister interface {
-	Execute(ctx context.Context, accountId domain.Id) ([]dtos.MovementDto, error)
+	Execute(ctx context.Context, userId domain.Id, accountId domain.Id) ([]dtos.MovementDto, error)
 }
 
 type movementMonthLister interface {
-	Execute(ctx context.Context, accountId domain.Id) ([]dtos.MovementMonthDto, error)
+	Execute(ctx context.Context, userId domain.Id, accountId domain.Id) ([]dtos.MovementMonthDto, error)
 }
 
 type movementByMonthLister interface {
-	Execute(ctx context.Context, accountId domain.Id, year, month int) ([]dtos.MovementDto, error)
+	Execute(ctx context.Context, userId domain.Id, accountId domain.Id, year, month int) ([]dtos.MovementDto, error)
 }
 
 type movementUpdater interface {
-	Execute(ctx context.Context, accountId, id domain.Id, update domain.MovementPatch) error
+	Execute(ctx context.Context, userId domain.Id, accountId, id domain.Id, update domain.MovementPatch) error
 }
 
 type movementDeleter interface {
-	Execute(ctx context.Context, accountId, id domain.Id) error
+	Execute(ctx context.Context, userId domain.Id, accountId, id domain.Id) error
 }
 
 // --- JSON wire types ---
@@ -113,6 +113,10 @@ func (h *MovementHandler) Register(mux *http.ServeMux, prefix string) {
 }
 
 func (h *MovementHandler) Create(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
@@ -132,7 +136,7 @@ func (h *MovementHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	dto := dtos.NewCreateMovementDto(req.Description, value, domain.MovementType(req.Type), time.Now(), req.Category)
-	id, err := h.create.Execute(r.Context(), accountId, dto)
+	id, err := h.create.Execute(r.Context(), userId, accountId, dto)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -147,6 +151,10 @@ func (h *MovementHandler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *MovementHandler) Get(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
@@ -155,7 +163,7 @@ func (h *MovementHandler) Get(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	mov, err := h.get.Execute(r.Context(), accountId, id)
+	mov, err := h.get.Execute(r.Context(), userId, accountId, id)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -164,11 +172,15 @@ func (h *MovementHandler) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *MovementHandler) List(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
 	}
-	movements, err := h.list.Execute(r.Context(), accountId)
+	movements, err := h.list.Execute(r.Context(), userId, accountId)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -181,11 +193,15 @@ func (h *MovementHandler) List(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *MovementHandler) ListMonths(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
 	}
-	months, err := h.months.Execute(r.Context(), accountId)
+	months, err := h.months.Execute(r.Context(), userId, accountId)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -198,6 +214,10 @@ func (h *MovementHandler) ListMonths(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *MovementHandler) ListByMonth(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
@@ -214,7 +234,7 @@ func (h *MovementHandler) ListByMonth(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid month parameter: must be between 1 and 12")
 		return
 	}
-	movements, err := h.byMonth.Execute(r.Context(), accountId, year, month)
+	movements, err := h.byMonth.Execute(r.Context(), userId, accountId, year, month)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -227,6 +247,10 @@ func (h *MovementHandler) ListByMonth(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *MovementHandler) Update(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
@@ -256,7 +280,7 @@ func (h *MovementHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if req.Category != nil {
 		patch.Category = req.Category
 	}
-	if err := h.update.Execute(r.Context(), accountId, id, patch); err != nil {
+	if err := h.update.Execute(r.Context(), userId, accountId, id, patch); err != nil {
 		writeUsecaseError(w, err)
 		return
 	}
@@ -264,6 +288,10 @@ func (h *MovementHandler) Update(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *MovementHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
@@ -272,7 +300,7 @@ func (h *MovementHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := h.del.Execute(r.Context(), accountId, id); err != nil {
+	if err := h.del.Execute(r.Context(), userId, accountId, id); err != nil {
 		writeUsecaseError(w, err)
 		return
 	}

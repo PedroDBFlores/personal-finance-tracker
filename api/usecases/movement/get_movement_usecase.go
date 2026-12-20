@@ -18,8 +18,8 @@ func NewGetMovementUseCase(getter usecases.MovementGetter, logger *zap.Logger) G
 	return GetMovementUseCase{getter, logger}
 }
 
-func (u *GetMovementUseCase) Execute(ctx context.Context, accountId, id domain.Id) (*dtos.MovementDto, error) {
-	result, err := u.getter.Get(ctx, accountId, id)
+func (u *GetMovementUseCase) Execute(ctx context.Context, userId domain.Id, accountId, id domain.Id) (*dtos.MovementDto, error) {
+	result, err := u.getter.Get(ctx, userId, accountId, id)
 	if err != nil {
 		return nil, err
 	}

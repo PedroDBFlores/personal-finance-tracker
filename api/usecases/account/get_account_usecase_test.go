@@ -17,22 +17,24 @@ import (
 func TestGetAccountUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.NewId()
 
 	t.Run("gets an account by it's id", func(t *testing.T) {
 		accountGetter := usecasesfakes.FakeAccountGetter{}
-		acc, err := domain.NewAccount(domain.NewId(), "Bank Bank", domain.AccountTypeBank, domain.CurrencyEUR, time.Now())
+		acc, err := domain.NewAccount(domain.NewId(), userId, "Bank Bank", domain.AccountTypeBank, domain.CurrencyEUR, time.Now())
 		require.NoError(t, err)
 		dto := dtos.NewAccountDto(acc)
 		accountGetter.GetReturns(&acc, nil)
 		useCase := account.NewGetAccountUseCase(&accountGetter, logger)
 
-		result, err := useCase.Execute(ctx, acc.Id)
+		result, err := useCase.Execute(ctx, userId, acc.Id)
 
 		require.NoError(t, err)
 		require.Equal(t, *result, dto)
 
-		calledCtx, calledId := accountGetter.GetArgsForCall(0)
+		calledCtx, calledUserId, calledId := accountGetter.GetArgsForCall(0)
 		require.Equal(t, ctx, calledCtx)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, acc.Id, calledId)
 	})
 
@@ -41,7 +43,7 @@ func TestGetAccountUseCase(t *testing.T) {
 		accountGetter.GetReturns(nil, app_errors.NewResourceNotFoundError("Account", "123"))
 		useCase := account.NewGetAccountUseCase(&accountGetter, logger)
 
-		result, err := useCase.Execute(ctx, domain.NewId())
+		result, err := useCase.Execute(ctx, userId, domain.NewId())
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Account", "123"))
 		require.Nil(t, result)
 	})

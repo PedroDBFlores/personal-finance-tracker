@@ -15,23 +15,23 @@ import (
 // Usecase interfaces the handlers depend on (satisfied by the usecase structs).
 
 type investmentCreator interface {
-	Execute(ctx context.Context, accountId domain.Id, dto dtos.CreateInvestmentDto) (*domain.Id, error)
+	Execute(ctx context.Context, userId domain.Id, accountId domain.Id, dto dtos.CreateInvestmentDto) (*domain.Id, error)
 }
 
 type investmentGetter interface {
-	Execute(ctx context.Context, accountId domain.Id, id domain.Id) (*dtos.InvestmentDto, error)
+	Execute(ctx context.Context, userId domain.Id, accountId domain.Id, id domain.Id) (*dtos.InvestmentDto, error)
 }
 
 type investmentLister interface {
-	Execute(ctx context.Context, accountId domain.Id) ([]dtos.InvestmentDto, error)
+	Execute(ctx context.Context, userId domain.Id, accountId domain.Id) ([]dtos.InvestmentDto, error)
 }
 
 type investmentUpdater interface {
-	Execute(ctx context.Context, accountId domain.Id, id domain.Id, update domain.InvestmentPatch) error
+	Execute(ctx context.Context, userId domain.Id, accountId domain.Id, id domain.Id, update domain.InvestmentPatch) error
 }
 
 type investmentDeleter interface {
-	Execute(ctx context.Context, accountId domain.Id, id domain.Id) error
+	Execute(ctx context.Context, userId domain.Id, accountId domain.Id, id domain.Id) error
 }
 
 // --- JSON wire types ---
@@ -104,6 +104,10 @@ func (h *InvestmentHandler) Register(mux *http.ServeMux, prefix string) {
 }
 
 func (h *InvestmentHandler) Create(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
@@ -127,7 +131,7 @@ func (h *InvestmentHandler) Create(w http.ResponseWriter, r *http.Request) {
 		purchaseDate = time.Now()
 	}
 	dto := dtos.NewCreateInvestmentDto(req.Name, investmentType, domain.Currency(req.Currency), purchaseDate, req.MaturityDate)
-	id, err := h.create.Execute(r.Context(), accountId, dto)
+	id, err := h.create.Execute(r.Context(), userId, accountId, dto)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -141,6 +145,10 @@ func (h *InvestmentHandler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *InvestmentHandler) Get(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
@@ -149,7 +157,7 @@ func (h *InvestmentHandler) Get(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	inv, err := h.get.Execute(r.Context(), accountId, id)
+	inv, err := h.get.Execute(r.Context(), userId, accountId, id)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -158,11 +166,15 @@ func (h *InvestmentHandler) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *InvestmentHandler) List(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
 	}
-	investments, err := h.list.Execute(r.Context(), accountId)
+	investments, err := h.list.Execute(r.Context(), userId, accountId)
 	if err != nil {
 		writeUsecaseError(w, err)
 		return
@@ -175,6 +187,10 @@ func (h *InvestmentHandler) List(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *InvestmentHandler) Update(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
@@ -211,7 +227,7 @@ func (h *InvestmentHandler) Update(w http.ResponseWriter, r *http.Request) {
 		}
 		patch.Type = &investmentType
 	}
-	if err := h.update.Execute(r.Context(), accountId, id, patch); err != nil {
+	if err := h.update.Execute(r.Context(), userId, accountId, id, patch); err != nil {
 		writeUsecaseError(w, err)
 		return
 	}
@@ -219,6 +235,10 @@ func (h *InvestmentHandler) Update(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *InvestmentHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	userId, ok := requireUserId(w, r)
+	if !ok {
+		return
+	}
 	accountId, ok := parseIdParam(w, r, "accountId")
 	if !ok {
 		return
@@ -227,7 +247,7 @@ func (h *InvestmentHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := h.del.Execute(r.Context(), accountId, id); err != nil {
+	if err := h.del.Execute(r.Context(), userId, accountId, id); err != nil {
 		writeUsecaseError(w, err)
 		return
 	}

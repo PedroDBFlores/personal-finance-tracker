@@ -18,11 +18,11 @@ func NewCreateInvestmentUseCase(creator usecases.InvestmentCreator, logger *zap.
 	return CreateInvestmentUseCase{creator, logger}
 }
 
-func (u *CreateInvestmentUseCase) Execute(ctx context.Context, accountId domain.Id, dto dtos.CreateInvestmentDto) (*domain.Id, error) {
+func (u *CreateInvestmentUseCase) Execute(ctx context.Context, userId domain.Id, accountId domain.Id, dto dtos.CreateInvestmentDto) (*domain.Id, error) {
 	investment, err := domain.NewInvestment(0, accountId, dto.Name, dto.Type, dto.Currency, dto.PurchaseDate, dto.MaturityDate)
 	if err != nil {
 		return nil, err
 	}
 	u.logger.Debug("calling investment creator", zap.Any("investment", investment))
-	return u.creator.Create(ctx, accountId, investment)
+	return u.creator.Create(ctx, userId, accountId, investment)
 }

@@ -10,7 +10,7 @@ import (
 )
 
 type FakeAccountUpdater struct {
-	UpdateStub        func(context.Context, domain.Id, domain.AccountPatch) error
+	UpdateStub        func(context.Context, domain.Id, domain.Id, domain.AccountPatch) error
 	updateMutex       sync.RWMutex
 	updateArgsForCall []FakeAccountUpdaterUpdateArgs
 	updateReturns     struct {
@@ -28,19 +28,20 @@ type FakeAccountUpdater struct {
 type FakeAccountUpdaterUpdateArgs struct {
 	Arg1 context.Context
 	Arg2 domain.Id
-	Arg3 domain.AccountPatch
+	Arg3 domain.Id
+	Arg4 domain.AccountPatch
 }
 
-func (fake *FakeAccountUpdater) Update(arg1 context.Context, arg2 domain.Id, arg3 domain.AccountPatch) error {
+func (fake *FakeAccountUpdater) Update(arg1 context.Context, arg2 domain.Id, arg3 domain.Id, arg4 domain.AccountPatch) error {
 	fake.updateMutex.Lock()
 	ret, specificReturn := fake.updateReturnsOnCall[len(fake.updateArgsForCall)]
-	fake.updateArgsForCall = append(fake.updateArgsForCall, FakeAccountUpdaterUpdateArgs{arg1, arg2, arg3})
+	fake.updateArgsForCall = append(fake.updateArgsForCall, FakeAccountUpdaterUpdateArgs{arg1, arg2, arg3, arg4})
 	stub := fake.UpdateStub
 	fakeReturns := fake.updateReturns
-	fake.recordInvocation("Update", []interface{}{arg1, arg2, arg3})
+	fake.recordInvocation("Update", []interface{}{arg1, arg2, arg3, arg4})
 	fake.updateMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2, arg3)
+		return stub(arg1, arg2, arg3, arg4)
 	}
 	if specificReturn {
 		return ret.result1
@@ -54,17 +55,17 @@ func (fake *FakeAccountUpdater) UpdateCallCount() int {
 	return len(fake.updateArgsForCall)
 }
 
-func (fake *FakeAccountUpdater) UpdateCalls(stub func(context.Context, domain.Id, domain.AccountPatch) error) {
+func (fake *FakeAccountUpdater) UpdateCalls(stub func(context.Context, domain.Id, domain.Id, domain.AccountPatch) error) {
 	fake.updateMutex.Lock()
 	defer fake.updateMutex.Unlock()
 	fake.UpdateStub = stub
 }
 
-func (fake *FakeAccountUpdater) UpdateArgsForCall(i int) (context.Context, domain.Id, domain.AccountPatch) {
+func (fake *FakeAccountUpdater) UpdateArgsForCall(i int) (context.Context, domain.Id, domain.Id, domain.AccountPatch) {
 	fake.updateMutex.RLock()
 	defer fake.updateMutex.RUnlock()
 	argsForCall := fake.updateArgsForCall[i]
-	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4
 }
 
 func (fake *FakeAccountUpdater) UpdateArgs() []FakeAccountUpdaterUpdateArgs {

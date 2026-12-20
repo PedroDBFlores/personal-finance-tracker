@@ -19,12 +19,12 @@ func NewListMovementMonthsUseCase(accountGetter usecases.AccountGetter, monthLis
 	return ListMovementMonthsUseCase{accountGetter, monthLister, logger}
 }
 
-func (u *ListMovementMonthsUseCase) Execute(ctx context.Context, accountId domain.Id) ([]dtos.MovementMonthDto, error) {
-	if _, err := u.accountGetter.Get(ctx, accountId); err != nil {
+func (u *ListMovementMonthsUseCase) Execute(ctx context.Context, userId domain.Id, accountId domain.Id) ([]dtos.MovementMonthDto, error) {
+	if _, err := u.accountGetter.Get(ctx, userId, accountId); err != nil {
 		return nil, err
 	}
 	u.logger.Debug("listing movement months", zap.Any("accountId", accountId))
-	months, err := u.monthLister.ListMonths(ctx, accountId)
+	months, err := u.monthLister.ListMonths(ctx, userId, accountId)
 	if err != nil {
 		return nil, err
 	}

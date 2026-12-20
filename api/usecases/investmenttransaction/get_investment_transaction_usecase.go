@@ -18,8 +18,8 @@ func NewGetInvestmentTransactionUseCase(getter usecases.InvestmentTransactionGet
 	return GetInvestmentTransactionUseCase{getter, logger}
 }
 
-func (u *GetInvestmentTransactionUseCase) Execute(ctx context.Context, accountId domain.Id, investmentId, id domain.Id) (*dtos.InvestmentTransactionDto, error) {
-	result, err := u.getter.Get(ctx, accountId, investmentId, id)
+func (u *GetInvestmentTransactionUseCase) Execute(ctx context.Context, userId domain.Id, accountId domain.Id, investmentId, id domain.Id) (*dtos.InvestmentTransactionDto, error) {
+	result, err := u.getter.Get(ctx, userId, accountId, investmentId, id)
 	if err != nil {
 		return nil, err
 	}

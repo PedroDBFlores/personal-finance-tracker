@@ -16,6 +16,7 @@ type DbMovementType domain.MovementType
 
 type Account struct {
 	gorm.Model
+	UserId    uint            `gorm:"not null;default:0;index"`
 	Name      string          `gorm:"not null;type:varchar(128)"`
 	Type      DbAccountType   `gorm:"not null;type:varchar(64)"`
 	Currency  domain.Currency `gorm:"not null;type:varchar(3)"`

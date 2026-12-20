@@ -10,7 +10,7 @@ import (
 )
 
 type FakeMovementDeleter struct {
-	DeleteStub        func(context.Context, domain.Id, domain.Id) error
+	DeleteStub        func(context.Context, domain.Id, domain.Id, domain.Id) error
 	deleteMutex       sync.RWMutex
 	deleteArgsForCall []FakeMovementDeleterDeleteArgs
 	deleteReturns     struct {
@@ -29,18 +29,19 @@ type FakeMovementDeleterDeleteArgs struct {
 	Arg1 context.Context
 	Arg2 domain.Id
 	Arg3 domain.Id
+	Arg4 domain.Id
 }
 
-func (fake *FakeMovementDeleter) Delete(arg1 context.Context, arg2 domain.Id, arg3 domain.Id) error {
+func (fake *FakeMovementDeleter) Delete(arg1 context.Context, arg2 domain.Id, arg3 domain.Id, arg4 domain.Id) error {
 	fake.deleteMutex.Lock()
 	ret, specificReturn := fake.deleteReturnsOnCall[len(fake.deleteArgsForCall)]
-	fake.deleteArgsForCall = append(fake.deleteArgsForCall, FakeMovementDeleterDeleteArgs{arg1, arg2, arg3})
+	fake.deleteArgsForCall = append(fake.deleteArgsForCall, FakeMovementDeleterDeleteArgs{arg1, arg2, arg3, arg4})
 	stub := fake.DeleteStub
 	fakeReturns := fake.deleteReturns
-	fake.recordInvocation("Delete", []interface{}{arg1, arg2, arg3})
+	fake.recordInvocation("Delete", []interface{}{arg1, arg2, arg3, arg4})
 	fake.deleteMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2, arg3)
+		return stub(arg1, arg2, arg3, arg4)
 	}
 	if specificReturn {
 		return ret.result1
@@ -54,17 +55,17 @@ func (fake *FakeMovementDeleter) DeleteCallCount() int {
 	return len(fake.deleteArgsForCall)
 }
 
-func (fake *FakeMovementDeleter) DeleteCalls(stub func(context.Context, domain.Id, domain.Id) error) {
+func (fake *FakeMovementDeleter) DeleteCalls(stub func(context.Context, domain.Id, domain.Id, domain.Id) error) {
 	fake.deleteMutex.Lock()
 	defer fake.deleteMutex.Unlock()
 	fake.DeleteStub = stub
 }
 
-func (fake *FakeMovementDeleter) DeleteArgsForCall(i int) (context.Context, domain.Id, domain.Id) {
+func (fake *FakeMovementDeleter) DeleteArgsForCall(i int) (context.Context, domain.Id, domain.Id, domain.Id) {
 	fake.deleteMutex.RLock()
 	defer fake.deleteMutex.RUnlock()
 	argsForCall := fake.deleteArgsForCall[i]
-	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4
 }
 
 func (fake *FakeMovementDeleter) DeleteArgs() []FakeMovementDeleterDeleteArgs {

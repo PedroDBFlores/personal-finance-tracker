@@ -18,10 +18,13 @@ func NewInvestmentTransactionRepository(db *gorm.DB) InvestmentTransactionReposi
 }
 
 // accountScope restricts a transaction query to investments owned by the given
-// account (transactions carry no account_id of their own).
-const accountScope = "investment_id IN (SELECT id FROM investments WHERE account_id = ?)"
+// account and user (transactions carry no account_id of their own).
+const accountScope = "investment_id IN (SELECT id FROM investments WHERE account_id = ? AND " + accountOwnershipSubquery + ")"
 
-func (r *InvestmentTransactionRepository) Create(ctx context.Context, accountId domain.Id, investmentId domain.Id, tx domain.InvestmentTransaction) (*domain.Id, error) {
+func (r *InvestmentTransactionRepository) Create(ctx context.Context, userId, accountId domain.Id, investmentId domain.Id, tx domain.InvestmentTransaction) (*domain.Id, error) {
+	if err := ensureAccountOwned(ctx, r.db, userId, accountId); err != nil {
+		return nil, err
+	}
 	if _, err := gorm.G[Investment](r.db).Where("id = ? AND account_id = ?", investmentId, accountId).First(ctx); err != nil {
 		return nil, app_errors.NewResourceNotFoundError("Investment", investmentId.String())
 	}
@@ -34,7 +37,7 @@ func (r *InvestmentTransactionRepository) Create(ctx context.Context, accountId 
 	return &id, nil
 }
 
-func (r *InvestmentTransactionRepository) Update(ctx context.Context, accountId domain.Id, investmentId, id domain.Id, update domain.InvestmentTransactionPatch) error {
+func (r *InvestmentTransactionRepository) Update(ctx context.Context, userId, accountId domain.Id, investmentId, id domain.Id, update domain.InvestmentTransactionPatch) error {
 	assignments := map[string]interface{}{}
 	if update.Type != nil {
 		assignments["type"] = *update.Type
@@ -58,7 +61,7 @@ func (r *InvestmentTransactionRepository) Update(ctx context.Context, accountId 
 		return nil
 	}
 	if rowsAffected, err := gorm.G[InvestmentTransaction](r.db).
-		Where("id = ? AND investment_id = ? AND "+accountScope, id, investmentId, accountId).
+		Where("id = ? AND investment_id = ? AND "+accountScope, id, investmentId, accountId, userId).
 		Set(clause.Assignments(assignments)).Update(ctx); err != nil {
 		return err
 	} else if rowsAffected == 0 {
@@ -67,8 +70,8 @@ func (r *InvestmentTransactionRepository) Update(ctx context.Context, accountId 
 	return nil
 }
 
-func (r *InvestmentTransactionRepository) Get(ctx context.Context, accountId domain.Id, investmentId, id domain.Id) (*domain.InvestmentTransaction, error) {
-	if tx, err := gorm.G[InvestmentTransaction](r.db).Where("id = ? AND investment_id = ? AND "+accountScope, id, investmentId, accountId).First(ctx); err != nil {
+func (r *InvestmentTransactionRepository) Get(ctx context.Context, userId, accountId domain.Id, investmentId, id domain.Id) (*domain.InvestmentTransaction, error) {
+	if tx, err := gorm.G[InvestmentTransaction](r.db).Where("id = ? AND investment_id = ? AND "+accountScope, id, investmentId, accountId, userId).First(ctx); err != nil {
 		return nil, app_errors.NewResourceNotFoundError("InvestmentTransaction", id.String())
 	} else {
 		transaction, err := dbInvestmentTransactionToDomainInvestmentTransaction(tx)
@@ -79,8 +82,8 @@ func (r *InvestmentTransactionRepository) Get(ctx context.Context, accountId dom
 	}
 }
 
-func (r *InvestmentTransactionRepository) List(ctx context.Context, accountId domain.Id, investmentId domain.Id) ([]domain.InvestmentTransaction, error) {
-	transactions, err := gorm.G[InvestmentTransaction](r.db).Where("investment_id = ? AND "+accountScope, investmentId, accountId).Find(ctx)
+func (r *InvestmentTransactionRepository) List(ctx context.Context, userId, accountId domain.Id, investmentId domain.Id) ([]domain.InvestmentTransaction, error) {
+	transactions, err := gorm.G[InvestmentTransaction](r.db).Where("investment_id = ? AND "+accountScope, investmentId, accountId, userId).Find(ctx)
 	if err != nil {
 		return []domain.InvestmentTransaction{}, err
 	}
@@ -95,8 +98,8 @@ func (r *InvestmentTransactionRepository) List(ctx context.Context, accountId do
 	return modelTransactions, nil
 }
 
-func (r *InvestmentTransactionRepository) Delete(ctx context.Context, accountId domain.Id, investmentId, id domain.Id) error {
-	if rowsAffected, err := gorm.G[InvestmentTransaction](r.db).Where("id = ? AND investment_id = ? AND "+accountScope, id, investmentId, accountId).Delete(ctx); err != nil {
+func (r *InvestmentTransactionRepository) Delete(ctx context.Context, userId, accountId domain.Id, investmentId, id domain.Id) error {
+	if rowsAffected, err := gorm.G[InvestmentTransaction](r.db).Where("id = ? AND investment_id = ? AND "+accountScope, id, investmentId, accountId, userId).Delete(ctx); err != nil {
 		return err
 	} else if rowsAffected == 0 {
 		return app_errors.NewResourceNotFoundError("InvestmentTransaction", id.String())

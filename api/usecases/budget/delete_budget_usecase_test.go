@@ -15,6 +15,7 @@ import (
 func TestDeleteBudgetUseCase(t *testing.T) {
 	logger := zap.NewExample()
 	ctx := context.TODO()
+	userId := domain.Id(1)
 	accountId := domain.NewId()
 	budgetId := domain.NewId()
 
@@ -23,11 +24,12 @@ func TestDeleteBudgetUseCase(t *testing.T) {
 		deleter.DeleteReturns(nil)
 		useCase := budget.NewDeleteBudgetUseCase(&deleter, logger)
 
-		err := useCase.Execute(ctx, accountId, budgetId)
+		err := useCase.Execute(ctx, userId, accountId, budgetId)
 		require.NoError(t, err)
 
-		ctxArg, calledAccountId, calledId := deleter.DeleteArgsForCall(0)
+		ctxArg, calledUserId, calledAccountId, calledId := deleter.DeleteArgsForCall(0)
 		require.Equal(t, ctx, ctxArg)
+		require.Equal(t, userId, calledUserId)
 		require.Equal(t, accountId, calledAccountId)
 		require.Equal(t, budgetId, calledId)
 	})
@@ -37,7 +39,7 @@ func TestDeleteBudgetUseCase(t *testing.T) {
 		deleter.DeleteReturns(app_errors.NewResourceNotFoundError("Budget", budgetId.String()))
 		useCase := budget.NewDeleteBudgetUseCase(&deleter, logger)
 
-		err := useCase.Execute(ctx, accountId, budgetId)
+		err := useCase.Execute(ctx, userId, accountId, budgetId)
 		require.ErrorIs(t, err, app_errors.NewResourceNotFoundError("Budget", budgetId.String()))
 	})
 }

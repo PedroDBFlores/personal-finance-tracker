@@ -48,3 +48,12 @@ the `colima` prefix or the `--` separator (e.g. `nerdctl compose up --build`).
 cd api && go run ./cmd        # API on :8080 (SQLite file: tracker.db)
 cd webapp && pnpm install && pnpm dev   # webapp on :5173
 ```
+
+## Authentication
+
+The API issues JWTs: `POST /auth/register` (email + password) and
+`POST /auth/login` return a token to send as `Authorization: Bearer <token>` on
+every other endpoint. Set `JWT_SECRET` to override the built-in development
+secret. All data is scoped per user. Accounts created before auth existed are
+attached on startup to a legacy user (`LEGACY_USER_EMAIL` / `LEGACY_USER_PASSWORD`,
+defaults `legacy@example.com` / `legacy-password`, logged as a warning).
